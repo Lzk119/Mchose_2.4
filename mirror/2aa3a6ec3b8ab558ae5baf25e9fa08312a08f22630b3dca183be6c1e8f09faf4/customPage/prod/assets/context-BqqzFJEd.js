@@ -1,1 +1,0 @@
-import{p as o,K as i}from"./_plugin-vue_export-helper-4NoGcABt.js";const e=Symbol("audio-detail-context");function r(t){i(e,Object.freeze(t))}function u(){const t=o(e,null);if(!t)throw new Error("useAudioDetailContext 必须在 AudioDetail 页面壳内使用");return t}export{r as p,u};

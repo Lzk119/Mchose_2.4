@@ -1,9 +1,0 @@
-{
-    "revision":  1,
-    "devices":  [
-                    {
-                        "sha256":  "1ca9592f41d067636381bddfcade7d803a3bd475c2b1420d072584f7d735b453",
-                        "path":  "devices/mchose/k99-v3.json"
-                    }
-                ]
-}
