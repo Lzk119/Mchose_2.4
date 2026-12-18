@@ -32,7 +32,7 @@ npx wrangler deploy
 
 # 4) 写 Secret（按提示粘贴，不要写进任何文件）
 npx wrangler secret put GITHUB_TOKEN     # 只读 fine-grained PAT：仅本仓库 Contents: Read
-npx wrangler secret put TRIGGER_KEY      # 随机字符串，例如 32 位十六进制
+npx wrangler secret put X_TRIGGER_KEY      # 随机字符串，例如 32 位十六进制
 ```
 
 如果 `npx wrangler deploy` 报自定义域失败，说明域名还没接入当前账号：
@@ -59,7 +59,7 @@ curl.exe -i -H "If-None-Match: $etag" https://mhub.78088692.xyz/index.json   # �
 # 触发抓取：不带 key 期望 401；错误 key 期望 401；正确 key 期望 202
 curl.exe -i -X POST https://mhub.78088692.xyz/dispatch -H "Content-Type: application/json" -d "{\"fingerprint\":\"test\"}"
 curl.exe -i -X POST https://mhub.78088692.xyz/dispatch -H "X-Trigger-Key: wrong" -d "{}"
-curl.exe -i -X POST https://mhub.78088692.xyz/dispatch -H "X-Trigger-Key: <你的 TRIGGER_KEY>" -d "{\"fingerprint\":\"test\"}"
+curl.exe -i -X POST https://mhub.78088692.xyz/dispatch -H "X-Trigger-Key: <你的 X_TRIGGER_KEY>" -d "{\"fingerprint\":\"test\"}"
 ```
 
 触发成功后可在仓库 Actions 里看到 `CDN Snapshot` 由 `repository_dispatch` 启动。
@@ -83,7 +83,7 @@ npx wrangler delete
 | 位置 | 常量 | 值 |
 | --- | --- | --- |
 | `Devices\RuleRepository.cs` | `RuleRepository.WorkerBaseUrl` | `https://mhub.78088692.xyz` |
-| `Services\CdnMonitor.cs` | `CdnMonitor.TriggerKeyFileName` | 只读常量，指向本机密钥文件 `dispatch-key.txt` |
+| `Services\CdnMonitor.cs` | `CdnMonitor.TriggerKeyFileName` | 只读常量，指向本机密钥文件 `dispatch.key` |
 
 `WorkerBaseUrl` 为空时程序不发起任何远端请求（只用内置表 + 本地缓存），日志里会写明“规则源未配置”。
 
@@ -92,15 +92,15 @@ npx wrangler delete
 客户端从本机文件读取（无界面编辑）：
 
 ```
-%APPDATA%\MchoseBattery\dispatch-key.txt
+%APPDATA%\MchoseBattery\dispatch.key
 ```
 
-文件内容就是 `TRIGGER_KEY` 的明文，仅当前用户可读；程序启动后按需读取，不会写回、不会出现在页面或快照里。
+文件内容就是 `X_TRIGGER_KEY` 的明文，仅当前用户可读；程序启动后按需读取，不会写回、不会出现在页面或快照里。
 
 | 方式 | 做法 | 风险 |
 | --- | --- | --- |
-| A. 本机密钥文件（推荐） | 在 Worker 设 `TRIGGER_KEY`，把同样的值写进上面的文件 | 文件被同一用户下的其它程序读取后，别人也能触发抓取（影响仅是让 CI 跑一次抓取） |
-| B. 空 key 部署 | Worker 不设 `TRIGGER_KEY` | Worker 会返回 503 `dispatch_disabled`，触发功能不可用；如果改成“允许空 key”，任何知道地址的人都能触发抓取，**不建议** |
+| A. 本机密钥文件（推荐） | 在 Worker 设 `X_TRIGGER_KEY`，把同样的值写进上面的文件 | 文件被同一用户下的其它程序读取后，别人也能触发抓取（影响仅是让 CI 跑一次抓取） |
+| B. 空 key 部署 | Worker 不设 `X_TRIGGER_KEY` | Worker 会返回 503 `dispatch_disabled`，触发功能不可用；如果改成“允许空 key”，任何知道地址的人都能触发抓取，**不建议** |
 
 客户端不使用、也永远不保存 GitHub token。
 

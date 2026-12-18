@@ -87,5 +87,5 @@ python scripts/fetch_protocol.py
   （当前值 `https://mhub.78088692.xyz`；留空则完全离线，只用内置表）。
 - 官方 CDN 出现“协议相关变化”（变化文件命中 battery/reportId/sendReport 等关键词，或候选提取出现新模板）时，
   客户端会 `POST /dispatch` 请求本仓库立刻抓一次快照；同一指纹只触发一次，失败最多重试一次。
-  触发密钥放在本机文件 `%APPDATA%\MchoseBattery\dispatch-key.txt`，无界面编辑。
+  触发密钥放在本机文件 `%APPDATA%\MchoseBattery\dispatch.key`，无界面编辑。
 - 官方 CDN 只做“版本监视 + 快照镜像”，不会自动改动生效规则；是否有新协议由你判断。

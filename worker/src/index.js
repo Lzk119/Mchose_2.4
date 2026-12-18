@@ -4,7 +4,7 @@
  * 职责：
  *   GET  仅允许 index.json、versions.json、devices/**，用 Secret GITHUB_TOKEN 读取私库并以只读方式返回；
  *   POST /dispatch 用 Secret GITHUB_TOKEN 触发 GitHub repository_dispatch（event_type=cdn-changed），
- *        必须带正确的 X-Trigger-Key（Secret TRIGGER_KEY），并做频率限制。
+ *        必须带正确的 X-Trigger-Key（Secret X_TRIGGER_KEY），并做频率限制。
  *
  * 安全边界：
  *   - 不接受任何写方法写仓库（除 /dispatch 触发 CI 外没有任何写能力）；
@@ -93,11 +93,11 @@ async function handleDispatch(request, env, cors, origin) {
   if (origin && !LOCAL_ORIGIN.test(origin)) {
     return json({ error: "origin_not_allowed" }, 403, cors);
   }
-  if (!env.TRIGGER_KEY) {
-    return json({ error: "dispatch_disabled", hint: "未配置 TRIGGER_KEY Secret" }, 503, cors);
+  if (!env.X_TRIGGER_KEY) {
+    return json({ error: "dispatch_disabled", hint: "未配置 X_TRIGGER_KEY Secret" }, 503, cors);
   }
-  const provided = request.headers.get("X-Trigger-Key") || "";
-  if (!timingSafeEqual(provided, env.TRIGGER_KEY)) {
+  const provided = (request.headers.get("X-Trigger-Key") || "").trim();
+  if (!timingSafeEqual(provided, (env.X_TRIGGER_KEY || "").trim())) {
     return json({ error: "bad_trigger_key" }, 401, cors);
   }
   if (!env.GITHUB_TOKEN) {

@@ -10,4 +10,4 @@ routes = [
 
 # Secret 不要写在这里，用 `wrangler secret put` 设置：
 #   GITHUB_TOKEN  只读 fine-grained PAT（仅本仓库 Contents: Read）
-#   TRIGGER_KEY   触发 /dispatch 用的随机字符串
+#   X_TRIGGER_KEY 触发 /dispatch 用的随机字符串
