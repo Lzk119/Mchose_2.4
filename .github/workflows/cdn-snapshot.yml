@@ -5,6 +5,9 @@ on:
     # 每天 03:17（UTC+8）跑一次；GitHub cron 使用 UTC
     - cron: "17 19 * * *"
   workflow_dispatch:
+  # Worker 收到 /dispatch 后触发（event_type 固定为 cdn-changed）
+  repository_dispatch:
+    types: [cdn-changed]
 
 permissions:
   contents: write

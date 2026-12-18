@@ -10,7 +10,8 @@ mirror/<整包指纹>/       官方网页驱动 CDN 快照（index.html + 全部
 versions.json           版本索引：指纹、抓取时间、last_checked、文件清单、changes
 scripts/fetch_protocol.py  抓取脚本（只用 Python 标准库）
 devices/<品牌>/<型号>.json 设备协议描述（本地应用消费的规则）
-.github/workflows/cdn-snapshot.yml 定时抓取快照的 Action
+worker/                 只读规则代理（Cloudflare Worker），客户端不保存 GitHub 凭证
+.github/workflows/cdn-snapshot.yml 定时/手动/被 Worker 触发的抓取 Action
 ```
 
 ## CDN 快照
@@ -34,7 +35,8 @@ python scripts/fetch_protocol.py
 
 ## GitHub Actions
 
-- 触发：每天一次定时（UTC 19:17，对应北京时间 03:17）+ 手动 `workflow_dispatch`。
+- 触发：每天一次定时（UTC 19:17，对应北京时间 03:17）+ 手动 `workflow_dispatch`
+  + Worker 的 `POST /dispatch`（`repository_dispatch`，`event_type=cdn-changed`）。
 - 流程：跑 `scripts/fetch_protocol.py`，脚本通过 `GITHUB_OUTPUT` 输出 `changed` 与 `fingerprint`；
   **只有 `changed=true` 才提交**，提交信息 `chore: cdn snapshot <指纹前 12 位>`。
 - `concurrency.group = cdn-snapshot` 避免多次运行重叠。
@@ -76,8 +78,14 @@ python scripts/fetch_protocol.py
 
 ## 本地应用如何消费
 
-- 加载顺序：内置表 → `%APPDATA%\MchoseBattery\rules-cache.json` → 远端仓库（诊断页可配置 base URL）。
-- 配置地址填本仓库的 raw 根，例如：
-  `https://raw.githubusercontent.com/<用户名>/Mchose_2.4/main`
-  （`index.json` 需位于该目录下）。
+- 仓库保持**私库**。客户端不保存任何 GitHub 凭证，统一通过 Cloudflare Worker 只读代理读取：
+  `https://mhub.78088692.xyz`（部署方法见 `worker/README.md`）。
+- 客户端加载顺序：内置表 → `%APPDATA%\MchoseBattery\rules-cache.json`（12 小时有效）→ Worker。
+  远端不可达、401/403/404、SHA-256 不符都静默回退内置表，只在客户端日志页记一条。
+- 远端新版本仍先影子试跑（每台设备 3 次样本或 30 秒），通过才启用。
+- 客户端里需要填的常量只有一个：`Devices\RuleRepository.cs` 的 `WorkerBaseUrl`
+  （当前值 `https://mhub.78088692.xyz`；留空则完全离线，只用内置表）。
+- 官方 CDN 出现“协议相关变化”（变化文件命中 battery/reportId/sendReport 等关键词，或候选提取出现新模板）时，
+  客户端会 `POST /dispatch` 请求本仓库立刻抓一次快照；同一指纹只触发一次，失败最多重试一次。
+  触发密钥放在本机文件 `%APPDATA%\MchoseBattery\dispatch-key.txt`，无界面编辑。
 - 官方 CDN 只做“版本监视 + 快照镜像”，不会自动改动生效规则；是否有新协议由你判断。
