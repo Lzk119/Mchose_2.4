@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": 6,
+  "catalogVersion": 7,
   "generatedAt": "2026-12-20T01:59:24+08:00",
   "source": "github-actions",
   "officialJsChanged": false,
@@ -74,7 +74,7 @@
       "pid": "0x6008",
       "model": "V9 TURBO+ 底座",
       "kind": "dock",
-      "family": "V9_TURBO",
+      "family": "PEDESTAL",
       "connection": "有线"
     },
     {
