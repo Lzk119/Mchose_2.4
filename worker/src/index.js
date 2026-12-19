@@ -117,7 +117,21 @@ async function readDefinitionsManifest(env, ttlSeconds = CACHE_TTL_SECONDS) {
 }
 
 async function readDefinitions(env, ttlSeconds = CACHE_TTL_SECONDS) {
-  const names = ['blk', 'v9_turbo', 'mc', 'mouse', 'keyboard', 'oy'];
+  // 与仓库 definitions/ 一一对应（新增定义时必须同步这里，否则程序拉不到该家族）
+  const names = [
+    'blk',
+    'v9_turbo',
+    'mc',
+    'mc_g9v2',
+    'mc_k20gt',
+    'mouse_ry',
+    'mouse_ndk',
+    'keyboard_cz_glw',
+    'keyboard_cz_qhw',
+    'keyboard_by',
+    'pedestal',
+    'oy',
+  ];
   const definitions = [];
   let version = 0;
   for (const name of names) {
