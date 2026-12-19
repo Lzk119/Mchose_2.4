@@ -1,0 +1,101 @@
+name: 官方名单抓取
+
+on:
+  schedule:
+    # 需求方定：每天 06:30 Asia/Shanghai（UTC+8）。GitHub cron 只认 UTC，
+    # 06:30 CST = 前一天 22:30 UTC，因此写 "30 22 * * *"（对应用户本地 06:30）。
+    - cron: "30 22 * * *"
+  # 手动触发（排查/补抓）
+  workflow_dispatch:
+  # Worker /v1/report-unknown 触发的即时抓取（SPEC 9.5）
+  repository_dispatch:
+    types: [unknown-device]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: official-fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 校验现有数据（坏数据先拦下）
+        run: python scripts/validate_data.py
+
+      - name: 抓取并提取官方名单
+        id: fetch
+        run: python scripts/fetch_official.py
+
+      - name: 有变化才提交（名单/快照）
+        if: steps.fetch.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog snapshots
+          if git diff --cached --quiet; then
+            echo "没有需要提交的改动"
+            exit 0
+          fi
+          git commit -m "chore: 官方名单抓取（新增 ${{ steps.fetch.outputs.new_devices }} 条，变化文件 ${{ steps.fetch.outputs.changed_files }} 个，${FINGERPRINT:0:12}）"
+          git push
+        env:
+          FINGERPRINT: ${{ steps.fetch.outputs.fingerprint }}
+
+      - name: 提交后再次校验
+        if: steps.fetch.outputs.changed == 'true'
+        run: python scripts/validate_data.py
+
+      - name: 开 Issue 提醒需求方
+        if: steps.fetch.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUMMARY: ${{ steps.fetch.outputs.summary }}
+        run: |
+          {
+            echo "官方驱动已有更新，请人工确认（自动化只发现与提取名单，不改协议定义）。"
+            echo ""
+            echo "$SUMMARY"
+            echo ""
+            echo "如新增条目属于已有协议族，程序下次拉取即自动支持；若为全新协议族，请按 SPEC 9.2 补定义。"
+            echo "确认现有协议定义仍准确后，把 catalog/devices.json 的 confirmedJsHash 改为本次指纹（${{ steps.fetch.outputs.fingerprint }} 的完整值见 catalog 或 manifest），officialJsChanged 会自动回落；下次抓取若无新变化不再报。"
+          } > issue-body.md
+          gh issue create \
+            --title "官方驱动更新：名单新增 ${{ steps.fetch.outputs.new_devices }} 条 / 协议 JS 变化 ${{ steps.fetch.outputs.changed_files }} 个" \
+            --body-file issue-body.md \
+            --label automation
+
+      - name: 抓取失败开 Issue 告警
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --title "官方 CDN 抓取失败，请人工检查" \
+            --body "每日抓取 workflow 失败。可能原因：CDN 不可达、index.html 结构变化、JS 抓取超时。仓库数据保持上一版，程序侧用缓存/出厂名单不受影响。请查看 Actions 日志：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --label automation || true
+
+      - name: 写入 Actions 摘要
+        if: always()
+        run: |
+          {
+            echo "### 官方名单抓取"
+            echo ""
+            echo "- changed: ${{ steps.fetch.outputs.changed }}"
+            echo "- 新增条目: ${{ steps.fetch.outputs.new_devices }}"
+            echo "- 变化文件: ${{ steps.fetch.outputs.changed_files }}"
+            echo "- 指纹: ${{ steps.fetch.outputs.fingerprint }}"
+            echo ""
+            echo "${{ steps.fetch.outputs.summary }}"
+          } >> "$GITHUB_STEP_SUMMARY"

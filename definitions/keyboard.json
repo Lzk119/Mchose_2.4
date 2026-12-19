@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "definitionVersion": 1,
+  "family": "KEYBOARD",
+  "kind": "keyboard",
+  "notes": "键盘（SPEC 4.5 / 13.2-2）：只监听通知、不主动查询；通知格式 command=10、type=5，batteryLevel(u8)、fullStatus(高4位)+chargeStatus(低4位)，无线多 3 字节填充。K99 V3 实测恒定帧 0F 01 FE 0E 未解析，不参与解析、只写原始日志。偏移为静态分析预置值，待真机日志校准。",
+  "interface": {
+    "preferredUsagePages": ["0xFF70", "0xFF31"],
+    "fallback": "open-first",
+    "skipUsagePages": ["0x0001", "0x000C", "0x000B"]
+  },
+  "channel": "output-report",
+  "reportId": "0x13",
+  "payloadLength": 63,
+  "transform": "none",
+  "commands": {},
+  "reports": [
+    {
+      "name": "battery-notify-wireless",
+      "match": { "payload3": 10, "payload4": 5 },
+      "fields": {
+        "batteryPercent": { "offset": 5, "type": "u8" },
+        "fullStatus": { "offset": 6, "type": "u8", "shift": 4, "mask": 15 },
+        "chargeStatus": { "offset": 6, "type": "u8", "mask": 15 }
+      },
+      "status": {
+        "mode": "flags",
+        "fullWhen": [{ "field": "fullStatus", "equals": 1 }],
+        "chargingWhen": [{ "field": "chargeStatus", "equals": 1 }],
+        "batteryInvalidWhen": []
+      }
+    },
+    {
+      "name": "battery-notify-wired",
+      "match": { "payload0": 10, "payload1": 5 },
+      "fields": {
+        "batteryPercent": { "offset": 2, "type": "u8" },
+        "fullStatus": { "offset": 3, "type": "u8", "shift": 4, "mask": 15 },
+        "chargeStatus": { "offset": 3, "type": "u8", "mask": 15 }
+      },
+      "status": {
+        "mode": "flags",
+        "fullWhen": [{ "field": "fullStatus", "equals": 1 }],
+        "chargingWhen": [{ "field": "chargeStatus", "equals": 1 }],
+        "batteryInvalidWhen": []
+      }
+    }
+  ]
+}

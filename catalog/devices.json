@@ -1,0 +1,349 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": 2,
+  "generatedAt": "2026-12-19T19:34:07+08:00",
+  "source": "github-actions",
+  "officialJsChanged": false,
+  "devices": [
+    {
+      "vid": "0x291D",
+      "pid": "0x385D",
+      "model": "S9 PRO / G9 PRO / V9 / V9 PRO",
+      "kind": "headset",
+      "family": "BLK",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x6045",
+      "model": "X9",
+      "kind": "headset",
+      "family": "BLK",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x8080",
+      "model": "G9（有线）",
+      "kind": "headset",
+      "family": "BLK",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x6011",
+      "model": "V9 PRO 2",
+      "kind": "headset",
+      "family": "MC",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x6013",
+      "model": "R9",
+      "kind": "headset",
+      "family": "MC",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x600F",
+      "model": "G9 V2",
+      "kind": "headset",
+      "family": "MC",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x600A",
+      "model": "V9 TURBO+",
+      "kind": "headset",
+      "family": "V9_TURBO",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x600D",
+      "model": "V9 TURBO",
+      "kind": "headset",
+      "family": "V9_TURBO",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x6008",
+      "model": "V9 TURBO+ 底座",
+      "kind": "dock",
+      "family": "V9_TURBO",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x0E6A",
+      "pid": "0x0111",
+      "model": "G20 / G20 PRO",
+      "kind": "speaker",
+      "family": "OY",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x60C4",
+      "model": "K20",
+      "kind": "speaker",
+      "family": "OY",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x6003",
+      "model": "K20 PRO",
+      "kind": "speaker",
+      "family": "OY",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x60C6",
+      "model": "K20 GT",
+      "kind": "speaker",
+      "family": "MC",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x100B",
+      "model": "A7 V2 Ultra+",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x3033",
+      "model": "K99 V3",
+      "kind": "keyboard",
+      "family": "KEYBOARD",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x1012",
+      "model": "MagDock",
+      "kind": "dock",
+      "family": "UNKNOWN",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x1001",
+      "model": "K7 ULTRA",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x100A",
+      "model": "A7 V2 Pro+",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x1014",
+      "model": "A5 V3 Ultra+",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x1018",
+      "model": "A5 V3 Ultra+",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x201A",
+      "model": "G87 V2 (1K)",
+      "kind": "keyboard",
+      "family": "KEYBOARD",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x201B",
+      "model": "G87_V2",
+      "kind": "keyboard",
+      "family": "KEYBOARD",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x4021",
+      "model": "A7 V2 Ultra+",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x4023",
+      "model": "A7 V2 Pro+",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x4026",
+      "model": "A5 V3 Ultra+",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x4027",
+      "model": "K7 V2 Pro+",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x4028",
+      "model": "K7 V2 Ultra+",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x4032",
+      "model": "A7 V3 Pro+",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x4033",
+      "model": "A7 V3 Ultra+",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x4034",
+      "model": "A5 V3 Ultra+(3955)",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x403A",
+      "model": "A7 V3-X",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x4150",
+      "model": "K7 Ultra",
+      "kind": "mouse",
+      "family": "MOUSE",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x6001",
+      "model": "K9 ULTRA HEADSET",
+      "kind": "headset",
+      "family": "UNKNOWN",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x6002",
+      "model": "K9 UITRA",
+      "kind": "headset",
+      "family": "UNKNOWN",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x6009",
+      "model": "V9 TURBO HEADSET",
+      "kind": "headset",
+      "family": "V9_TURBO",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x6047",
+      "model": "K9",
+      "kind": "headset",
+      "family": "UNKNOWN",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x6089",
+      "model": "G9 V2",
+      "kind": "headset",
+      "family": "MC",
+      "connection": "2.4G"
+    }
+  ],
+  "rules": [
+    {
+      "vid": "0x3837",
+      "pidRange": [
+        "0x1000",
+        "0x10FF"
+      ],
+      "usagePages": [
+        "0xFF01",
+        "0xFF0B"
+      ],
+      "kind": "mouse",
+      "family": "MOUSE",
+      "model": "迈从鼠标",
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pidRange": [
+        "0x4000",
+        "0x40FF"
+      ],
+      "usagePages": [
+        "0xFF01",
+        "0xFF0B"
+      ],
+      "kind": "mouse",
+      "family": "MOUSE",
+      "model": "迈从鼠标",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pidRange": [
+        "0x3000",
+        "0x30FF"
+      ],
+      "kind": "keyboard",
+      "family": "KEYBOARD",
+      "model": "迈从键盘",
+      "connection": "2.4G"
+    }
+  ],
+  "confirmedJsHash": "6d71f75bb4658e112ae7d9f63ce637586d48aae6f835ca48301d95d563e4bced"
+}

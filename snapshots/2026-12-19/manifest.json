@@ -1,0 +1,22 @@
+{
+  "generatedAt": "2026-12-19T19:34:07+08:00",
+  "source": "https://cdn.mchose.com.cn/customPage/prod/index.html",
+  "fileCount": 14,
+  "protocolFileCount": 14,
+  "files": {
+    "https://cdn.mchose.com.cn/customPage/prod/assets/OnboardEqAudition-CxUQrTQ_.js": "cdf68597f8e707ec8cbadaa2138451d703efe71a4edc0ca8a663729dc2fc0243",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/audioTrayDevices-dEtxHMuz.js": "824eae558d39d1de007e3155c97afb0cb3afe955aa2b402ec58e230323b4bf48",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/index-0PYepfHT.js": "c5dd1b6f4a899118151e577f53e66b44a42533747438040ab376d4689073f2a8",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/index-BT0GjWrh.js": "8ecaac7fa8e88aa210aad59a9388f687e9b166dacedff8c1437b621c44d2a9f9",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/index-BzC0PfgR.js": "218551607d0b3b73bd3804d86458dd7d8909704e25d120ec4393038408abdfb5",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/index-XgHoix5A.js": "59888a3693915ae2242e327773db024208d26611d834f3ba398a01ab4939d297",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/index-tDo6V__o.js": "99276684e8be521b5438a63ec07db1843360ee208456e783356a441a3df33a76",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/keyboard-B3CVjmuG.js": "382ce464203b5e035be3e8a2a62f4481c5d29e9b296f236feae8107a4a554fd5",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/legacyGlbKeyboardLayout-Nr3TcoLr.js": "66dd48452461e4b58e3cf5c10f7098b0d8d481669553681969f240993d3434b2",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/main-htgfHPtv.js": "7aab1b544cdafc3b4b8b6b98e3ecdcce009feeb24629bac859c51526d8296e61",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/mousePreview-CYcup130.js": "b7bf02a335b884d945b49947176e38fa388f0b43e3967c4e8500b7567fe8089b",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/namespaces.generated-Cafbhe9K.js": "a92eeda40ca004ec8b7564db9d351ef6c8d949193183e70650143b92e79df8f2",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/presets-BzM52v2x.js": "94000df26c6fcb49225e1f24a686715f9c4bb9e8b4919e8adf17f8de23b6710f",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/useWebLyrics-DjzqHdBH.js": "ef5ed7316ff122fe67c991a6db517d0db3bf69da68a53b722ec826c3c345a614"
+  }
+}

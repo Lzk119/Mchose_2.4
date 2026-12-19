@@ -1,0 +1,3 @@
+﻿# Cloudflare wrangler 本地缓存与依赖
+worker/.wrangler/
+worker/node_modules/

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "definitionVersion": 1,
+  "family": "V9_TURBO",
+  "kind": "headset",
+  "notes": "V9_TURBO 耳机帧（SPEC 4.2，2026-12-19 真机确认）：reportId 0x55、payload 63 字节、无校验；状态码 2/3/4/26；状态码 26 时电量字节无意义。",
+  "interface": {
+    "preferredUsagePages": ["0xFF90"],
+    "fallback": "probe-all",
+    "skipUsagePages": ["0x0001", "0x000C", "0x000B"]
+  },
+  "channel": "output-report",
+  "reportId": "0x55",
+  "payloadLength": 63,
+  "transform": "none",
+  "commands": {
+    "batteryQuery": {
+      "template": [101, 1],
+      "checksum": { "algorithm": "none" },
+      "timeoutMs": 1000,
+      "resyncAfterChargeMs": 32000
+    }
+  },
+  "reports": [
+    {
+      "name": "battery",
+      "match": { "reportId": "0x55", "payload0": 101 },
+      "fields": {
+        "batteryPercent": { "offset": 1, "type": "u8" },
+        "statusCode": { "offset": 2, "type": "u8" }
+      },
+      "status": {
+        "mode": "statusMap",
+        "field": "statusCode",
+        "map": {
+          "2": "Discharging",
+          "3": "Charging",
+          "4": "Full",
+          "26": "Asleep"
+        },
+        "unknown": "Unknown",
+        "batteryInvalidWhen": [{ "field": "statusCode", "equals": 26 }]
+      }
+    }
+  ],
+  "pickupRules": {
+    "pickedUpOn": ["Discharging"],
+    "putDownConfirmedOn": ["Asleep", "Disconnected"],
+    "putDownSuspectedOn": ["Charging", "Full"]
+  }
+}
