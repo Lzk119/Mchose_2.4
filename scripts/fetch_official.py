@@ -654,30 +654,23 @@ def previous_manifest():
 
 
 def write_snapshot(files, changed):
+    """只写哈希清单（manifest.json），不落盘 JS 原文件：仓库体积可控，哈希对比/officialJsChanged 判定不变。"""
     now = datetime.now(CST)
     day = now.strftime("%Y-%m-%d")
     target = os.path.join(SNAPSHOTS_DIR, day)
-    os.makedirs(os.path.join(target, "files"), exist_ok=True)
+    os.makedirs(target, exist_ok=True)
     manifest = {
         "generatedAt": now.isoformat(timespec="seconds"),
         "source": INDEX_URL,
         "fileCount": len(files),
         "protocolFileCount": len(changed),
+        "notes": "只记录文件名与 SHA-256（不保存 JS 原文件）；变化判定与 officialJsChanged 指纹都用这里的哈希。",
         "files": {url: meta["sha256"] for url, meta in sorted(files.items())},
     }
     with open(os.path.join(target, "manifest.json"), "w", encoding="utf-8") as handle:
         json.dump(manifest, handle, ensure_ascii=False, indent=2)
         handle.write("\n")
-    saved = 0
-    for url in changed:
-        body = files.get(url, {}).get("text", "")
-        if not body or len(body) > 2 * 1024 * 1024:
-            continue
-        name = url.rsplit("/", 1)[-1] or "chunk.js"
-        with open(os.path.join(target, "files", name), "w", encoding="utf-8") as handle:
-            handle.write(body)
-        saved += 1
-    log(f"[快照] {day}：清单 {len(files)} 个文件，落盘 {saved} 个变化文件")
+    log(f"[快照] {day}：清单 {len(files)} 个文件（仅哈希），变化 {len(changed)} 个")
     return manifest
 
 

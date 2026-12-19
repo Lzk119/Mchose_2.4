@@ -116,22 +116,65 @@ async function readDefinitionsManifest(env, ttlSeconds = CACHE_TTL_SECONDS) {
   }
 }
 
+// GitHub 目录列表拿不到时的兜底定义名（与仓库 definitions/ 保持一致，保证 12 家族仍能下发）
+const FALLBACK_DEFINITION_NAMES = [
+  'blk',
+  'v9_turbo',
+  'mc',
+  'mc_g9v2',
+  'mc_k20gt',
+  'mouse_ry',
+  'mouse_ndk',
+  'keyboard_cz_glw',
+  'keyboard_cz_qhw',
+  'keyboard_by',
+  'pedestal',
+  'oy',
+];
+
+/** 动态列出 definitions/ 下的定义名（GitHub API + 边缘缓存；失败降级到兜底列表） */
+async function listDefinitionNames(env, ttlSeconds = CACHE_TTL_SECONDS) {
+  const cacheKey = new Request(`https://cache.mchose.internal/definition-list/${ttlSeconds}`);
+  const cached = await caches.default.match(cacheKey);
+  if (cached) {
+    try {
+      const names = await cached.json();
+      if (Array.isArray(names) && names.length > 0) return names;
+    } catch {
+      // 缓存损坏时继续走 API
+    }
+  }
+  try {
+    const response = await fetch(`https://api.github.com/repos/${REPO}/contents/definitions?ref=${BRANCH}`, {
+      headers: {
+        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'mchose-gateway',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+    });
+    if (!response.ok) throw new Error(`github ${response.status}`);
+    const items = await response.json();
+    const names = (Array.isArray(items) ? items : [])
+      .filter((item) => item.type === 'file' && item.name.endsWith('.json') && item.name !== 'manifest.json')
+      .map((item) => item.name.replace(/\.json$/, ''))
+      .sort();
+    if (names.length === 0) throw new Error('definitions 目录为空');
+    await caches.default.put(
+      cacheKey,
+      new Response(JSON.stringify(names), { headers: { 'Cache-Control': `max-age=${ttlSeconds}` } }),
+    );
+    return names;
+  } catch (error) {
+    // GitHub 不可达：不整体失败，退回内置兜底列表（单份定义读取失败仍会被跳过）
+    console.log('definition-list-fallback', String(error));
+    return FALLBACK_DEFINITION_NAMES;
+  }
+}
+
 async function readDefinitions(env, ttlSeconds = CACHE_TTL_SECONDS) {
-  // 与仓库 definitions/ 一一对应（新增定义时必须同步这里，否则程序拉不到该家族）
-  const names = [
-    'blk',
-    'v9_turbo',
-    'mc',
-    'mc_g9v2',
-    'mc_k20gt',
-    'mouse_ry',
-    'mouse_ndk',
-    'keyboard_cz_glw',
-    'keyboard_cz_qhw',
-    'keyboard_by',
-    'pedestal',
-    'oy',
-  ];
+  // 文件名列表从仓库动态生成，新增定义无需改代码；失败时有兜底列表
+  const names = await listDefinitionNames(env, ttlSeconds);
   const definitions = [];
   let version = 0;
   for (const name of names) {
