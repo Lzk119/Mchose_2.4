@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": 8,
-  "generatedAt": "2026-12-20T01:59:24+08:00",
+  "catalogVersion": 9,
+  "generatedAt": "2026-12-20T03:58:25+08:00",
   "source": "github-actions",
   "officialJsChanged": false,
   "devices": [
@@ -106,7 +106,7 @@
       "pid": "0x60C6",
       "model": "K20 GT",
       "kind": "speaker",
-      "family": "MC",
+      "family": "MC_K20GT",
       "connection": "有线"
     },
     {
