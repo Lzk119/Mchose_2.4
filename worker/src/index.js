@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MCHOSE 数据网关（Cloudflare Worker，SPEC 9.5）
  *
  * 接口：
@@ -116,21 +116,21 @@ async function readDefinitionsManifest(env, ttlSeconds = CACHE_TTL_SECONDS) {
   }
 }
 
-async function readDefinitions(env) {
+async function readDefinitions(env, ttlSeconds = CACHE_TTL_SECONDS) {
   const names = ['blk', 'v9_turbo', 'mc', 'mouse', 'keyboard', 'oy'];
-  const result = {};
+  const definitions = [];
   let version = 0;
   for (const name of names) {
     try {
-      const definition = JSON.parse(await readRepoFile(env, `definitions/${name}.json`));
-      result[definition.family || name.toUpperCase()] = definition;
+      const definition = JSON.parse(await readRepoFile(env, `definitions/${name}.json`, ttlSeconds));
+      definitions.push(definition);
       version = Math.max(version, Number(definition.definitionVersion) || 0);
     } catch {
       // 缺某份定义不影响其余下发
     }
   }
-  if (Object.keys(result).length === 0) throw new Error('definitions 为空');
-  return { definitions: result, version };
+  if (definitions.length === 0) throw new Error('definitions 为空');
+  return { definitions, version };
 }
 
 async function handleMeta(request, env) {
@@ -182,7 +182,10 @@ async function handleDefinitions(request, env) {
   const tokenError = requireToken(env);
   if (tokenError) return tokenError;
 
-  const [{ definitions, version }, manifest] = await Promise.all([readDefinitions(env), readDefinitionsManifest(env)]);
+  const [{ definitions, version }, manifest] = await Promise.all([
+    readDefinitions(env, META_CACHE_TTL_SECONDS),
+    readDefinitionsManifest(env, META_CACHE_TTL_SECONDS),
+  ]);
   const definitionsVersion = Math.max(version, Number(manifest.definitionsVersion) || 0);
   const body = JSON.stringify({
     schemaVersion: 1,
@@ -209,7 +212,10 @@ async function handleHealth(request, env) {
   const tokenError = requireToken(env);
   if (tokenError) return tokenError;
 
-  const [catalog, manifest] = await Promise.all([readCatalog(env), readDefinitionsManifest(env)]);
+  const [catalog, manifest] = await Promise.all([
+    readCatalog(env, META_CACHE_TTL_SECONDS),
+    readDefinitionsManifest(env, META_CACHE_TTL_SECONDS),
+  ]);
   return json({
     ok: true,
     catalogVersion: Number(catalog.catalogVersion) || 0,
