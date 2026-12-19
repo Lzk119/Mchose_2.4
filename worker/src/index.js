@@ -18,7 +18,8 @@ const REPO = 'Lzk119/Mchose_2.4';
 const BRANCH = 'main';
 const EVENT_TYPE = 'unknown-device';
 const MCHOSE_VIDS = new Set([0x3837, 0x291d, 0x0e6a]);
-const CACHE_TTL_SECONDS = 600; // 边缘缓存 10 分钟（SPEC 要求 5–15 分钟）
+const CACHE_TTL_SECONDS = 600; // 名单/定义边缘缓存 10 分钟（SPEC 要求 5–15 分钟）
+const META_CACHE_TTL_SECONDS = 60; // /v1/meta 短缓存：60 秒内可见仓库变化
 const REPORT_PER_IP_HOUR = 10;
 const MAX_BODY_BYTES = 2048;
 
@@ -69,9 +70,10 @@ async function sha256Short(text) {
   return [...new Uint8Array(digest)].slice(0, 6).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** 读仓库文本文件（带边缘缓存，避免每次打 GitHub API） */
-async function readRepoFile(env, path) {
-  const cacheKey = new Request(`https://cache.mchose.internal/${path}`);
+/** 读仓库文本文件（带边缘缓存，避免每次打 GitHub API）
+ *  ttlSeconds：meta 用 60 秒短缓存，名单/定义用 10 分钟长缓存 */
+async function readRepoFile(env, path, ttlSeconds = CACHE_TTL_SECONDS) {
+  const cacheKey = new Request(`https://cache.mchose.internal/${ttlSeconds}/${path}`);
   const cached = await caches.default.match(cacheKey);
   if (cached) return await cached.text();
 
@@ -91,7 +93,7 @@ async function readRepoFile(env, path) {
   const text = await response.text();
   await caches.default.put(
     cacheKey,
-    new Response(text, { headers: { 'Cache-Control': `max-age=${CACHE_TTL_SECONDS}` } }),
+    new Response(text, { headers: { 'Cache-Control': `max-age=${ttlSeconds}` } }),
   );
   return text;
 }
@@ -100,15 +102,15 @@ function encodePath(path) {
   return path.split('/').map(encodeURIComponent).join('/');
 }
 
-async function readCatalog(env) {
-  const catalog = JSON.parse(await readRepoFile(env, 'catalog/devices.json'));
+async function readCatalog(env, ttlSeconds = CACHE_TTL_SECONDS) {
+  const catalog = JSON.parse(await readRepoFile(env, 'catalog/devices.json', ttlSeconds));
   if (!catalog || !Array.isArray(catalog.devices)) throw new Error('catalog 格式非法');
   return catalog;
 }
 
-async function readDefinitionsManifest(env) {
+async function readDefinitionsManifest(env, ttlSeconds = CACHE_TTL_SECONDS) {
   try {
-    return JSON.parse(await readRepoFile(env, 'definitions/manifest.json'));
+    return JSON.parse(await readRepoFile(env, 'definitions/manifest.json', ttlSeconds));
   } catch {
     return { definitionsVersion: 0 };
   }
@@ -137,7 +139,11 @@ async function handleMeta(request, env) {
   const tokenError = requireToken(env);
   if (tokenError) return tokenError;
 
-  const [catalog, manifest] = await Promise.all([readCatalog(env), readDefinitionsManifest(env)]);
+  // /v1/meta 用 60 秒短缓存：官方数据一变，下游最多 1 分钟就能看到新版本号
+  const [catalog, manifest] = await Promise.all([
+    readCatalog(env, META_CACHE_TTL_SECONDS),
+    readDefinitionsManifest(env, META_CACHE_TTL_SECONDS),
+  ]);
   const body = {
     catalogVersion: Number(catalog.catalogVersion) || 0,
     definitionsVersion: Number(manifest.definitionsVersion) || 0,
@@ -145,7 +151,7 @@ async function handleMeta(request, env) {
     generatedAt: catalog.generatedAt || null,
     source: catalog.source || 'unknown',
   };
-  return json(body, 200, { 'Cache-Control': `public, max-age=60` });
+  return json(body, 200, { 'Cache-Control': `public, max-age=${META_CACHE_TTL_SECONDS}` });
 }
 
 async function handleCatalog(request, env) {
