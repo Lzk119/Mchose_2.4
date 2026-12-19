@@ -273,6 +273,8 @@ def extract_devices(files):
                 "vid": f"0x{vid_hex.upper()}",
                 "pid": f"0x{pid_hex.upper()}",
                 "model": model[:48],
+                # 官方原名单独留存：出厂名单里已有的型号不会被覆盖，程序端按「出厂名优先」取名
+                "officialName": model[:48],
                 "kind": kind,
                 "family": family,
                 "connection": connection,
@@ -299,6 +301,7 @@ def extract_devices(files):
                     "vid": f"0x{vid_hex.upper()}",
                     "pid": f"0x{pid_hex.upper()}",
                     "model": model[:48],
+                    "officialName": model[:48],
                     "kind": guess_kind(url, context),
                     "family": guess_family(context),
                     "connection": "2.4G",
@@ -409,7 +412,10 @@ def main():
     if new_devices:
         for item in sorted(new_devices, key=lambda value: (value["vid"], value["pid"])):
             catalog["devices"].append(
-                {key: item[key] for key in ("vid", "pid", "model", "kind", "family", "connection")}
+                {
+                    key: item[key]
+                    for key in ("vid", "pid", "model", "officialName", "kind", "family", "connection")
+                }
             )
         catalog["catalogVersion"] = int(catalog.get("catalogVersion", 0)) + 1
         catalog["source"] = "github-actions"

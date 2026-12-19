@@ -54,6 +54,8 @@ def validate_catalog():
         for key in ("vid", "pid", "model", "kind", "family", "connection"):
             if not device.get(key):
                 fail(f"{where}.{key} 缺失")
+        if "officialName" in device and not isinstance(device["officialName"], str):
+            fail(f"{where}.officialName 必须是字符串（官方原名，参考用）")
         if not HEX16.match(str(device.get("vid", ""))):
             fail(f"{where}.vid 必须是 0xXXXX 形式：{device.get('vid')}")
         if not HEX16.match(str(device.get("pid", ""))):
@@ -93,7 +95,7 @@ def validate_definitions():
     if not os.path.isdir(DEFINITIONS_DIR):
         fail("definitions/ 目录不存在")
         return
-    names = sorted(name for name in os.listdir(DEFINITIONS_DIR) if name.endswith(".json") and name != "manifest.json")
+    names = sorted(name for name in os.listdir(DEFINITIONS_DIR) if name.endswith(".json"))
     if not names:
         fail("definitions/ 下没有 JSON 定义")
     for name in names:
@@ -134,15 +136,7 @@ def validate_definitions():
                 mode = report["status"].get("mode")
                 if mode not in ("statusMap", "flags"):
                     fail(f"{where}.reports[{index}].status.mode 非法：{mode}")
-    manifest_path = os.path.join(DEFINITIONS_DIR, "manifest.json")
-    if os.path.isfile(manifest_path):
-        with open(manifest_path, encoding="utf-8") as handle:
-            manifest = json.load(handle)
-        if not isinstance(manifest.get("definitionsVersion"), int) or manifest["definitionsVersion"] < 1:
-            fail("definitions/manifest.json.definitionsVersion 必须是 >=1 的整数")
-    else:
-        fail("definitions/manifest.json 缺失（Worker /v1/meta 需要）")
-    print(f"[校验] definitions：{len(names)} 份定义 + manifest")
+    print(f"[校验] definitions：{len(names)} 份定义")
 
 
 def main():

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": 2,
-  "generatedAt": "2026-12-19T19:34:07+08:00",
+  "catalogVersion": 3,
+  "generatedAt": "2026-12-19T19:55:50+08:00",
   "source": "github-actions",
   "officialJsChanged": false,
   "devices": [
@@ -139,7 +139,8 @@
       "model": "K7 ULTRA",
       "kind": "mouse",
       "family": "MOUSE",
-      "connection": "2.4G"
+      "connection": "2.4G",
+      "officialName": "K7 ULTRA"
     },
     {
       "vid": "0x3837",
@@ -147,7 +148,8 @@
       "model": "A7 V2 Pro+",
       "kind": "mouse",
       "family": "MOUSE",
-      "connection": "2.4G"
+      "connection": "2.4G",
+      "officialName": "A7 V2 Pro+"
     },
     {
       "vid": "0x3837",
@@ -155,7 +157,8 @@
       "model": "A5 V3 Ultra+",
       "kind": "mouse",
       "family": "MOUSE",
-      "connection": "2.4G"
+      "connection": "2.4G",
+      "officialName": "A5 V3 Ultra+"
     },
     {
       "vid": "0x3837",
@@ -163,7 +166,8 @@
       "model": "A5 V3 Ultra+",
       "kind": "mouse",
       "family": "MOUSE",
-      "connection": "2.4G"
+      "connection": "2.4G",
+      "officialName": "A5 V3 Ultra+"
     },
     {
       "vid": "0x3837",
@@ -171,7 +175,8 @@
       "model": "G87 V2 (1K)",
       "kind": "keyboard",
       "family": "KEYBOARD",
-      "connection": "2.4G"
+      "connection": "2.4G",
+      "officialName": "G87 V2 (1K)"
     },
     {
       "vid": "0x3837",
@@ -179,7 +184,8 @@
       "model": "G87_V2",
       "kind": "keyboard",
       "family": "KEYBOARD",
-      "connection": "2.4G"
+      "connection": "2.4G",
+      "officialName": "G87_V2"
     },
     {
       "vid": "0x3837",
@@ -187,7 +193,8 @@
       "model": "A7 V2 Ultra+",
       "kind": "mouse",
       "family": "MOUSE",
-      "connection": "有线"
+      "connection": "有线",
+      "officialName": "A7 V2 Ultra+"
     },
     {
       "vid": "0x3837",
@@ -195,7 +202,8 @@
       "model": "A7 V2 Pro+",
       "kind": "mouse",
       "family": "MOUSE",
-      "connection": "有线"
+      "connection": "有线",
+      "officialName": "A7 V2 Pro+"
     },
     {
       "vid": "0x3837",
@@ -203,7 +211,8 @@
       "model": "A5 V3 Ultra+",
       "kind": "mouse",
       "family": "MOUSE",
-      "connection": "有线"
+      "connection": "有线",
+      "officialName": "A5 V3 Ultra+"
     },
     {
       "vid": "0x3837",
@@ -211,7 +220,8 @@
       "model": "K7 V2 Pro+",
       "kind": "mouse",
       "family": "MOUSE",
-      "connection": "有线"
+      "connection": "有线",
+      "officialName": "K7 V2 Pro+"
     },
     {
       "vid": "0x3837",
@@ -219,7 +229,8 @@
       "model": "K7 V2 Ultra+",
       "kind": "mouse",
       "family": "MOUSE",
-      "connection": "有线"
+      "connection": "有线",
+      "officialName": "K7 V2 Ultra+"
     },
     {
       "vid": "0x3837",
@@ -227,7 +238,8 @@
       "model": "A7 V3 Pro+",
       "kind": "mouse",
       "family": "MOUSE",
-      "connection": "有线"
+      "connection": "有线",
+      "officialName": "A7 V3 Pro+"
     },
     {
       "vid": "0x3837",
@@ -235,7 +247,8 @@
       "model": "A7 V3 Ultra+",
       "kind": "mouse",
       "family": "MOUSE",
-      "connection": "有线"
+      "connection": "有线",
+      "officialName": "A7 V3 Ultra+"
     },
     {
       "vid": "0x3837",
@@ -243,7 +256,8 @@
       "model": "A5 V3 Ultra+(3955)",
       "kind": "mouse",
       "family": "MOUSE",
-      "connection": "有线"
+      "connection": "有线",
+      "officialName": "A5 V3 Ultra+(3955)"
     },
     {
       "vid": "0x3837",
@@ -251,7 +265,8 @@
       "model": "A7 V3-X",
       "kind": "mouse",
       "family": "MOUSE",
-      "connection": "有线"
+      "connection": "有线",
+      "officialName": "A7 V3-X"
     },
     {
       "vid": "0x3837",
@@ -259,7 +274,8 @@
       "model": "K7 Ultra",
       "kind": "mouse",
       "family": "MOUSE",
-      "connection": "有线"
+      "connection": "有线",
+      "officialName": "K7 Ultra"
     },
     {
       "vid": "0x3837",
@@ -267,7 +283,8 @@
       "model": "K9 ULTRA HEADSET",
       "kind": "headset",
       "family": "UNKNOWN",
-      "connection": "2.4G"
+      "connection": "2.4G",
+      "officialName": "K9 ULTRA HEADSET"
     },
     {
       "vid": "0x3837",
@@ -275,7 +292,8 @@
       "model": "K9 UITRA",
       "kind": "headset",
       "family": "UNKNOWN",
-      "connection": "2.4G"
+      "connection": "2.4G",
+      "officialName": "K9 UITRA"
     },
     {
       "vid": "0x3837",
@@ -283,7 +301,8 @@
       "model": "V9 TURBO HEADSET",
       "kind": "headset",
       "family": "V9_TURBO",
-      "connection": "2.4G"
+      "connection": "2.4G",
+      "officialName": "V9 TURBO HEADSET"
     },
     {
       "vid": "0x3837",
@@ -291,7 +310,8 @@
       "model": "K9",
       "kind": "headset",
       "family": "UNKNOWN",
-      "connection": "2.4G"
+      "connection": "2.4G",
+      "officialName": "K9"
     },
     {
       "vid": "0x3837",
@@ -299,7 +319,8 @@
       "model": "G9 V2",
       "kind": "headset",
       "family": "MC",
-      "connection": "2.4G"
+      "connection": "2.4G",
+      "officialName": "G9 V2"
     }
   ],
   "rules": [
