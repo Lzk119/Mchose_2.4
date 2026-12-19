@@ -622,6 +622,12 @@ def extract_devices(files, diff_entries=None, card_entries=None):
             "sourceFile": "cardList",
         }
 
+    # 协议未知统一写空族名（校验与程序端都用 protocolProfile: null 表示「身份已知、协议未知」）
+    for item in found.values():
+        if item.get("family") == "UNKNOWN":
+            item["family"] = ""
+            item["protocolProfile"] = None
+
     return found
 
 
@@ -760,12 +766,14 @@ def main():
     wrote_catalog = False
     if new_devices:
         for item in sorted(new_devices, key=lambda value: (value["vid"], value["pid"])):
-            catalog["devices"].append(
-                {
-                    key: item[key]
-                    for key in ("vid", "pid", "model", "officialName", "kind", "family", "connection")
-                }
-            )
+            entry = {
+                key: item[key]
+                for key in ("vid", "pid", "model", "officialName", "kind", "family", "connection")
+            }
+            # 空族名必须显式带 protocolProfile: null（程序端据此走通用探测）
+            if not entry.get("family"):
+                entry["protocolProfile"] = None
+            catalog["devices"].append(entry)
         catalog["catalogVersion"] = int(catalog.get("catalogVersion", 0)) + 1
         catalog["source"] = "github-actions"
         wrote_catalog = True

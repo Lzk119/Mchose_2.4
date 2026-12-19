@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": 7,
+  "catalogVersion": 8,
   "generatedAt": "2026-12-20T01:59:24+08:00",
   "source": "github-actions",
   "officialJsChanged": false,
@@ -282,18 +282,20 @@
       "pid": "0x6001",
       "model": "K9 ULTRA HEADSET",
       "kind": "headset",
-      "family": "UNKNOWN",
+      "family": "",
       "connection": "2.4G",
-      "officialName": "K9 ULTRA HEADSET"
+      "officialName": "K9 ULTRA HEADSET",
+      "protocolProfile": null
     },
     {
       "vid": "0x3837",
       "pid": "0x6002",
       "model": "K9 UITRA",
       "kind": "headset",
-      "family": "UNKNOWN",
+      "family": "",
       "connection": "2.4G",
-      "officialName": "K9 UITRA"
+      "officialName": "K9 UITRA",
+      "protocolProfile": null
     },
     {
       "vid": "0x3837",
@@ -309,9 +311,10 @@
       "pid": "0x6047",
       "model": "K9",
       "kind": "headset",
-      "family": "UNKNOWN",
+      "family": "",
       "connection": "2.4G",
-      "officialName": "K9"
+      "officialName": "K9",
+      "protocolProfile": null
     },
     {
       "vid": "0x3837",
