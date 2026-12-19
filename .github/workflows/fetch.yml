@@ -71,6 +71,8 @@ jobs:
             echo "如新增条目属于已有协议族，程序下次拉取即自动支持；若为全新协议族，请按 SPEC 9.2 补定义。"
             echo "确认现有协议定义仍准确后，把 catalog/devices.json 的 confirmedJsHash 改为本次指纹（${{ steps.fetch.outputs.fingerprint }} 的完整值见 catalog 或 manifest），officialJsChanged 会自动回落；下次抓取若无新变化不再报。"
           } > issue-body.md
+          # 首次运行时 label 可能不存在，先建再开 Issue（失败不阻断）
+          gh label create automation --description "自动化抓取提醒" --color FBCA04 2>/dev/null || true
           gh issue create \
             --title "官方驱动更新：名单新增 ${{ steps.fetch.outputs.new_devices }} 条 / 协议 JS 变化 ${{ steps.fetch.outputs.changed_files }} 个" \
             --body-file issue-body.md \
@@ -81,6 +83,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          gh label create automation --description "自动化抓取提醒" --color FBCA04 2>/dev/null || true
           gh issue create \
             --title "官方 CDN 抓取失败，请人工检查" \
             --body "每日抓取 workflow 失败。可能原因：CDN 不可达、index.html 结构变化、JS 抓取超时。仓库数据保持上一版，程序侧用缓存/出厂名单不受影响。请查看 Actions 日志：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
