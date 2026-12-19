@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "definitionVersion": 1,
+  "family": "MOUSE_NDK",
+  "kind": "mouse",
+  "notes": "鼠标 NDK 新家族 23 款（SPEC 4.5、findings §10）：A5 V3 Pro/K7 V2/A7 V3/K5/R7/V7/G3 V3 等；reportId 0x4D 明文帧 [1,1,len,cmdLo,cmdHi,0,0,数据...,XOR校验]，查电量 cmd 0x0900（0x00 0x09）、推送 cmd 0x0600（0x00 0x06）；响应 charge@D11、battery@D12（定义里换算为去掉 reportId 后的 payload 偏移 10/11）。length 语义与 XOR 范围资料未给出，按「长度=校验字节之前的字节数、XOR 覆盖帧头到 seq」推定，待真机校准。",
+  "interface": {
+    "preferredUsagePages": [],
+    "fallback": "probe-all",
+    "skipUsagePages": ["0x0001", "0x000C", "0x000B"]
+  },
+  "channel": "output-report",
+  "reportId": "0x4D",
+  "payloadLength": 63,
+  "transform": "none",
+  "commands": {
+    "batteryQuery": {
+      "template": [1, 1, "$length", 0, "0x09", 0, 0],
+      "checksum": {
+        "algorithm": "xor",
+        "ranges": [[0, 6]],
+        "position": 7
+      },
+      "timeoutMs": 1000,
+      "resyncAfterChargeMs": 32000,
+      "onFailure": { "power": "Asleep", "keepBattery": true }
+    }
+  },
+  "reports": [
+    {
+      "name": "battery-response",
+      "match": {
+        "reportId": "0x4D",
+        "payload0": 1,
+        "payload1": 1,
+        "payload3": 0,
+        "payload4": 9
+      },
+      "fields": {
+        "chargeStatus": { "offset": 10, "type": "u8" },
+        "batteryPercent": { "offset": 11, "type": "u8" }
+      },
+      "status": {
+        "mode": "flags",
+        "asleepWhen": [{ "field": "batteryPercent", "equals": 0 }],
+        "fullWhen": [
+          { "field": "chargeStatus", "equals": 1 },
+          { "field": "batteryPercent", "equals": 100 }
+        ],
+        "chargingWhen": [{ "field": "chargeStatus", "equals": 1 }],
+        "batteryInvalidWhen": [
+          { "field": "batteryPercent", "equals": 0 },
+          { "field": "batteryPercent", "above": 100 }
+        ]
+      }
+    },
+    {
+      "name": "battery-push",
+      "match": {
+        "reportId": "0x4D",
+        "payload0": 1,
+        "payload1": 1,
+        "payload3": 0,
+        "payload4": 6
+      },
+      "fields": {
+        "chargeStatus": { "offset": 10, "type": "u8" },
+        "batteryPercent": { "offset": 11, "type": "u8" }
+      },
+      "status": {
+        "mode": "flags",
+        "asleepWhen": [{ "field": "batteryPercent", "equals": 0 }],
+        "fullWhen": [
+          { "field": "chargeStatus", "equals": 1 },
+          { "field": "batteryPercent", "equals": 100 }
+        ],
+        "chargingWhen": [{ "field": "chargeStatus", "equals": 1 }],
+        "batteryInvalidWhen": [
+          { "field": "batteryPercent", "equals": 0 },
+          { "field": "batteryPercent", "above": 100 }
+        ]
+      }
+    }
+  ]
+}

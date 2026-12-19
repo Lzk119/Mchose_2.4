@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": 3,
-  "generatedAt": "2026-12-19T20:10:18+08:00",
+  "catalogVersion": 6,
+  "generatedAt": "2026-12-20T01:36:23+08:00",
   "source": "github-actions",
   "officialJsChanged": false,
   "devices": [
@@ -114,7 +114,7 @@
       "pid": "0x100B",
       "model": "A7 V2 Ultra+",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "2.4G"
     },
     {
@@ -122,7 +122,7 @@
       "pid": "0x3033",
       "model": "K99 V3",
       "kind": "keyboard",
-      "family": "KEYBOARD",
+      "family": "CZ_GLW",
       "connection": "2.4G"
     },
     {
@@ -130,15 +130,15 @@
       "pid": "0x1012",
       "model": "MagDock",
       "kind": "dock",
-      "family": "UNKNOWN",
-      "connection": "2.4G"
+      "family": "PEDESTAL",
+      "connection": "有线"
     },
     {
       "vid": "0x3837",
       "pid": "0x1001",
       "model": "K7 ULTRA",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "2.4G",
       "officialName": "K7 ULTRA"
     },
@@ -147,7 +147,7 @@
       "pid": "0x100A",
       "model": "A7 V2 Pro+",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "2.4G",
       "officialName": "A7 V2 Pro+"
     },
@@ -156,7 +156,7 @@
       "pid": "0x1014",
       "model": "A5 V3 Ultra+",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "2.4G",
       "officialName": "A5 V3 Ultra+"
     },
@@ -165,7 +165,7 @@
       "pid": "0x1018",
       "model": "A5 V3 Ultra+",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "2.4G",
       "officialName": "A5 V3 Ultra+"
     },
@@ -174,7 +174,7 @@
       "pid": "0x201A",
       "model": "G87 V2 (1K)",
       "kind": "keyboard",
-      "family": "KEYBOARD",
+      "family": "CZ_GLW",
       "connection": "2.4G",
       "officialName": "G87 V2 (1K)"
     },
@@ -183,7 +183,7 @@
       "pid": "0x201B",
       "model": "G87_V2",
       "kind": "keyboard",
-      "family": "KEYBOARD",
+      "family": "CZ_GLW",
       "connection": "2.4G",
       "officialName": "G87_V2"
     },
@@ -192,7 +192,7 @@
       "pid": "0x4021",
       "model": "A7 V2 Ultra+",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "有线",
       "officialName": "A7 V2 Ultra+"
     },
@@ -201,7 +201,7 @@
       "pid": "0x4023",
       "model": "A7 V2 Pro+",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "有线",
       "officialName": "A7 V2 Pro+"
     },
@@ -210,7 +210,7 @@
       "pid": "0x4026",
       "model": "A5 V3 Ultra+",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "有线",
       "officialName": "A5 V3 Ultra+"
     },
@@ -219,7 +219,7 @@
       "pid": "0x4027",
       "model": "K7 V2 Pro+",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "有线",
       "officialName": "K7 V2 Pro+"
     },
@@ -228,7 +228,7 @@
       "pid": "0x4028",
       "model": "K7 V2 Ultra+",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "有线",
       "officialName": "K7 V2 Ultra+"
     },
@@ -237,7 +237,7 @@
       "pid": "0x4032",
       "model": "A7 V3 Pro+",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "有线",
       "officialName": "A7 V3 Pro+"
     },
@@ -246,7 +246,7 @@
       "pid": "0x4033",
       "model": "A7 V3 Ultra+",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "有线",
       "officialName": "A7 V3 Ultra+"
     },
@@ -255,7 +255,7 @@
       "pid": "0x4034",
       "model": "A5 V3 Ultra+(3955)",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "有线",
       "officialName": "A5 V3 Ultra+(3955)"
     },
@@ -264,7 +264,7 @@
       "pid": "0x403A",
       "model": "A7 V3-X",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "有线",
       "officialName": "A7 V3-X"
     },
@@ -273,7 +273,7 @@
       "pid": "0x4150",
       "model": "K7 Ultra",
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "connection": "有线",
       "officialName": "K7 Ultra"
     },
@@ -321,6 +321,138 @@
       "family": "MC",
       "connection": "2.4G",
       "officialName": "G9 V2"
+    },
+    {
+      "vid": "0x291D",
+      "pid": "0x385D",
+      "model": "S9 PRO",
+      "kind": "headset",
+      "family": "BLK",
+      "connection": "2.4G",
+      "capabilities": []
+    },
+    {
+      "vid": "0x291D",
+      "pid": "0x385D",
+      "model": "G9 PRO",
+      "kind": "headset",
+      "family": "BLK",
+      "connection": "2.4G",
+      "capabilities": [
+        "P1",
+        "P8"
+      ]
+    },
+    {
+      "vid": "0x291D",
+      "pid": "0x385D",
+      "model": "V9 PRO",
+      "kind": "headset",
+      "family": "BLK",
+      "connection": "2.4G",
+      "capabilities": [
+        "P1",
+        "P8"
+      ]
+    },
+    {
+      "vid": "0x291D",
+      "pid": "0x385D",
+      "model": "V9",
+      "kind": "headset",
+      "family": "BLK",
+      "connection": "2.4G",
+      "capabilities": []
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x6011",
+      "model": "G9 V2-II",
+      "kind": "headset",
+      "family": "",
+      "protocolProfile": null,
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x6089",
+      "model": "G9 V2 旧",
+      "kind": "headset",
+      "family": "",
+      "protocolProfile": null,
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x41E4",
+      "pid": "0x3402",
+      "model": "S9 PRO（legacy）",
+      "kind": "headset",
+      "family": "",
+      "protocolProfile": null,
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x41E4",
+      "pid": "0x3502",
+      "model": "G9 PRO（legacy）",
+      "kind": "headset",
+      "family": "",
+      "protocolProfile": null,
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x41E4",
+      "pid": "0x3201",
+      "model": "V9（legacy）",
+      "kind": "headset",
+      "family": "",
+      "protocolProfile": null,
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x41E4",
+      "pid": "0x3202",
+      "model": "V9 PRO（legacy）",
+      "kind": "headset",
+      "family": "",
+      "protocolProfile": null,
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x6002",
+      "model": "K9 ULTRA",
+      "kind": "headset",
+      "family": "",
+      "protocolProfile": null,
+      "connection": "2.4G"
+    },
+    {
+      "vid": "0x0E6A",
+      "pid": "0x0111",
+      "model": "G20",
+      "officialName": "G20",
+      "kind": "speaker",
+      "family": "OY",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x1012",
+      "model": "MAGDOCK",
+      "officialName": "MAGDOCK",
+      "kind": "dock",
+      "family": "PEDESTAL",
+      "connection": "有线"
+    },
+    {
+      "vid": "0x3837",
+      "pid": "0x8080",
+      "model": "G9 WIRED HEADSET",
+      "officialName": "G9 WIRED HEADSET",
+      "kind": "headset",
+      "family": "BLK",
+      "connection": "有线"
     }
   ],
   "rules": [
@@ -335,7 +467,7 @@
         "0xFF0B"
       ],
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "model": "迈从鼠标",
       "connection": "2.4G"
     },
@@ -350,7 +482,7 @@
         "0xFF0B"
       ],
       "kind": "mouse",
-      "family": "MOUSE",
+      "family": "MOUSE_RY",
       "model": "迈从鼠标",
       "connection": "有线"
     },
@@ -361,10 +493,11 @@
         "0x30FF"
       ],
       "kind": "keyboard",
-      "family": "KEYBOARD",
+      "family": "CZ_GLW",
       "model": "迈从键盘",
       "connection": "2.4G"
     }
   ],
-  "confirmedJsHash": "6d71f75bb4658e112ae7d9f63ce637586d48aae6f835ca48301d95d563e4bced"
+  "confirmedJsHash": "c699e18b93d0ddb21b1b33bc5f0c05e4ee55ebb4a88d5c4e998b070b4c05978d",
+  "officialJsFingerprint": "c699e18b93d0ddb21b1b33bc5f0c05e4ee55ebb4a88d5c4e998b070b4c05978d"
 }

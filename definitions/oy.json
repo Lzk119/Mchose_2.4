@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "definitionVersion": 1,
+  "family": "OY",
+  "kind": "speaker",
+  "notes": "OY 音箱（G20 / G20 PRO、K20、K20 PRO，SPEC 4.5、findings §11）：无电量，只识别展示，不参与状态机。",
+  "interface": {
+    "preferredUsagePages": [],
+    "fallback": "open-first",
+    "skipUsagePages": []
+  },
+  "channel": "output-report",
+  "reportId": 0,
+  "payloadLength": 64,
+  "transform": "none",
+  "commands": {},
+  "reports": []
+}

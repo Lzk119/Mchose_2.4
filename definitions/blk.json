@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "definitionVersion": 1,
+  "definitionVersion": 2,
   "family": "BLK",
   "kind": "headset",
-  "notes": "BLK 协议（SPEC 4.3）：电量命令与 V9_TURBO 完全相同（reportId 0x55、发 [101,1]）；控制接口未真机确认，走逐接口试发。",
+  "notes": "BLK 协议（SPEC 4.3、findings §11）：与 V9_TURBO 共用 simple101 定义（reportId 0x55、发 [101,1]、状态码 2/3/4/26）；带 P1/P8 能力门控——只有名单条目声明 P1/P8 的型号（G9 PRO 接收器固件≥6、V9 PRO≥8、X9）才主动查电量，S9 PRO / V9 / G9 有线不查、只监听推送。控制接口未真机确认，走逐接口试发。",
   "interface": {
     "preferredUsagePages": [],
     "fallback": "probe-all",
@@ -18,7 +18,8 @@
       "template": [101, 1],
       "checksum": { "algorithm": "none" },
       "timeoutMs": 1000,
-      "resyncAfterChargeMs": 32000
+      "resyncAfterChargeMs": 32000,
+      "requiresCapabilities": ["P1", "P8"]
     }
   },
   "reports": [

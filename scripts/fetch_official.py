@@ -11,6 +11,7 @@
 输出（供 workflow 使用）：changed / new_devices / changed_files / fingerprint。
 """
 
+import base64
 import hashlib
 import json
 import os
@@ -27,6 +28,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CATALOG_PATH = os.path.join(ROOT, "catalog", "devices.json")
 SNAPSHOTS_DIR = os.path.join(ROOT, "snapshots")
 INDEX_URL = "https://cdn.mchose.com.cn/customPage/prod/index.html"
+# 键盘 CZ 包（glw/qhw 协议坐在独立包里，主包只留壳）——findings §10.1
+CZ_BASE = "https://cdn.mchose.com.cn/customPage/prod/cizhou/CZ_SHARED_DATA/"
+CZ_ASSET_MANIFEST = CZ_BASE + "asset-manifest.json?v=1"
+# 远程设备卡片表（CZ/BY/家族标记的权威来源）
+CARD_LIST_URL = "https://cdn.mchose.com.cn/customPage/prod/custom/cardList.json"
+# 鼠标 FRK 家族的 gmouse 子应用
+GMOUSE_INDEX = "https://cdn.mchose.com.cn/customPage/prod/customPage/gmouse/index.html"
+# 官方鼠标 diffConfig 字符串表的 XOR 混淆键（findings §11.2）
+XOR_KEY = b"mchose_secret_2024"
 
 MCHOSE_VIDS = {"3837", "291d", "0e6a"}
 MAX_FILES = 200
@@ -109,6 +119,11 @@ def fetch_js(url):
         return fetch(retry_url)
 
 
+def fetch_json(url):
+    body, _ = fetch(url)
+    return json.loads(body.decode("utf-8", "ignore"))
+
+
 def extract_refs(base_url, text):
     refs = set()
     for pattern in REF_PATTERNS:
@@ -171,6 +186,216 @@ def crawl():
     return files
 
 
+def store_file(files, url, body, tag):
+    """把抓到的响应登记进 files（同 URL 只记一次，保留首次内容）。"""
+    if url in files:
+        return False
+    files[url] = {
+        "sha256": hashlib.sha256(body).hexdigest(),
+        "text": body.decode("utf-8", "ignore"),
+        "size": len(body),
+        "tag": tag,
+    }
+    return True
+
+
+def crawl_extra(files, index_url, tag, limit=40, deadline_seconds=90):
+    """抓子应用（gmouse 等）：index.html → 引用的 JS，逐个登记并参与哈希。"""
+    deadline = time.time() + deadline_seconds
+    try:
+        html, final_index = fetch(index_url)
+    except Exception as error:  # noqa: BLE001 - 子应用缺失不影响主流程
+        log(f"[{tag}] 入口抓取失败（跳过）：{error}")
+        return 0
+    queue = sorted(extract_refs(final_index, html.decode("utf-8", "ignore")))
+    visited = set()
+    saved = 0
+    while queue and len(visited) < limit and time.time() < deadline:
+        batch = [url for url in queue if url not in visited][:CONCURRENCY]
+        if not batch:
+            break
+        for url in batch:
+            visited.add(url)
+
+        def load(url):
+            try:
+                return url, fetch_js(url)
+            except Exception as error:  # noqa: BLE001
+                return url, error
+
+        with ThreadPoolExecutor(max_workers=CONCURRENCY) as pool:
+            results = list(pool.map(load, batch))
+        for url, result in results:
+            if isinstance(result, Exception):
+                log(f"[{tag}][跳过] {url}：{result}")
+                continue
+            body, final_url = result
+            if store_file(files, final_url, body, tag):
+                saved += 1
+            queue.extend(sorted(extract_refs(final_url, body.decode("utf-8", "ignore"))))
+    log(f"[{tag}] 抓取完成：登记 {saved} 个文件")
+    return saved
+
+
+def flatten_assets(node):
+    """把 entrypoints 里嵌套的 assets（dict/list/str）拍平成文件名列表。"""
+    items = []
+    if isinstance(node, str):
+        items.append(node)
+    elif isinstance(node, list):
+        for child in node:
+            items.extend(flatten_assets(child))
+    elif isinstance(node, dict):
+        for child in node.values():
+            items.extend(flatten_assets(child))
+    return items
+
+
+def crawl_cz(files):
+    """抓 CZ 包：asset-manifest（两种格式）→ 逐个下载并登记哈希（findings §10.1）。"""
+    try:
+        manifest = fetch_json(CZ_ASSET_MANIFEST)
+    except Exception as error:  # noqa: BLE001
+        log(f"[CZ] asset-manifest 抓取失败（跳过）：{error}")
+        return 0
+    assets = []
+    if isinstance(manifest, dict) and "entrypoints" in manifest:
+        # webpack 现代格式：{"entrypoints": {"main": {"assets": {"js": [...]}}}}
+        for entry in (manifest.get("entrypoints") or {}).values():
+            assets.extend(flatten_assets(entry))
+    elif isinstance(manifest, dict):
+        # webpack 风格：{ "main.js": "main.<hash>.js", "async-chunks.js": "...", ... }
+        for key, value in manifest.items():
+            if not isinstance(value, str) or not value.endswith(".js"):
+                continue
+            if key.endswith(".LICENSE.txt"):
+                continue
+            # 优先主入口与异步 chunks（协议逻辑所在），其余键盘配置表只取前若干
+            if "main" in key or "async" in key or key.startswith("default-keys"):
+                assets.append(value)
+    assets = [name for name in dict.fromkeys(assets) if name.endswith(".js")][:120]
+    log(f"[CZ] asset-manifest 列出 {len(assets)} 个 asset")
+    saved = 0
+    for name in assets:
+        url = urljoin(CZ_BASE, name)
+        if url in files:
+            continue
+        try:
+            body, final_url = fetch_js(url)
+        except Exception as error:  # noqa: BLE001
+            log(f"[CZ][跳过] {url}：{error}")
+            continue
+        if store_file(files, final_url, body, "cz"):
+            saved += 1
+    log(f"[CZ] 抓取完成：登记 {saved} 个文件")
+    return saved
+
+
+def discover_extra(files):
+    """在主包/CZ 包文本里找 cardList、gmouse 的真实路径并抓取（路径随版本变化，硬编码会 404）。"""
+    candidates = set()
+    for meta in files.values():
+        for match in re.finditer(r"""["']([^"']{0,140}(?:cardList|gmouse)[^"']{0,80})["']""", meta["text"]):
+            candidate = urljoin(INDEX_URL, match.group(1))
+            if candidate.startswith("http") and (".json" in candidate or ".js" in candidate or candidate.endswith("/")):
+                candidates.add(candidate)
+    log(f"[发现] cardList/gmouse 候选路径 {len(candidates)} 个")
+    saved = 0
+    for url in sorted(candidates)[:20]:
+        try:
+            body, final_url = fetch(url)
+        except Exception as error:  # noqa: BLE001
+            log(f"[发现][跳过] {url}：{error}")
+            continue
+        if store_file(files, final_url, body, "cardlist" if ".json" in url else "gmouse"):
+            saved += 1
+    log(f"[发现] 登记 {saved} 个附加文件")
+    return saved
+
+
+def decode_diff_configs(files):
+    """解主包里 XOR 混淆的 diffConfig 字符串表，提取 {name, vid, pids}（不执行官方 JS）。
+
+    官方两张鼠标 diffConfig 用 mchose_secret_2024 逐字节 XOR 后 base64；这里只做解码+正则，
+    解码失败或结构变化时安静跳过（不阻断抓取）。
+    """
+    entries = []
+    for url, meta in files.items():
+        for match in re.finditer(r"""["']([A-Za-z0-9+/]{40,}={0,2})["']""", meta["text"]):
+            raw = match.group(1)
+            try:
+                blob = base64.b64decode(raw)
+            except Exception:  # noqa: BLE001
+                continue
+            decoded = bytes(byte ^ XOR_KEY[index % len(XOR_KEY)] for index, byte in enumerate(blob))
+            try:
+                snippet = decoded.decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+            if "pid" not in snippet:
+                continue
+            vid_match = re.search(r'"(?:vid|vendorId)"\s*:\s*"?0x([0-9a-fA-F]{4})', snippet)
+            vid_hex = (vid_match.group(1).lower() if vid_match else "3837")
+            if vid_hex not in MCHOSE_VIDS:
+                continue
+            for pid_group in re.finditer(r'"(?:pids?)"\s*:\s*\[([0-9,\s]+)\]', snippet):
+                pids = [int(value) for value in re.findall(r"\d+", pid_group.group(1))]
+                name_match = re.search(r'"(?:name|productName|model)"\s*:\s*"([^"]{2,48})"', snippet)
+                entries.append(
+                    {
+                        "vid": vid_hex,
+                        "pids": pids,
+                        "name": name_match.group(1) if name_match else None,
+                        "source": url.rsplit("/", 1)[-1],
+                    }
+                )
+    log(f"[diffConfig] 解码出 {len(entries)} 组型号/pid")
+    return entries
+
+
+def fetch_card_list(files=None):
+    """解析 cardList：优先用发现到的 JSON 文件，其次试固定路径。返回 ([{vid,pid,name,familyHint}], sha)。"""
+    data = None
+    if files:
+        for url, meta in files.items():
+            if meta.get("tag") != "cardlist":
+                continue
+            try:
+                data = json.loads(meta["text"])
+                log(f"[cardList] 使用发现到的 {url.rsplit('/', 1)[-1]}")
+                break
+            except Exception:  # noqa: BLE001
+                continue
+    if data is None:
+        try:
+            data = fetch_json(CARD_LIST_URL)
+        except Exception as error:  # noqa: BLE001
+            log(f"[cardList] 抓取失败（跳过）：{error}")
+            return [], None
+    results = []
+
+    def walk(node, hint=None):
+        if isinstance(node, dict):
+            local_hint = hint or " ".join(
+                str(node.get(key, "")) for key in ("family", "series", "protocol", "productKey", "manufacturer")
+            )
+            vid = node.get("vid") or node.get("vendorId")
+            pid = node.get("pid") or node.get("productId")
+            name = node.get("name") or node.get("model") or node.get("productName") or node.get("cardName")
+            if vid and pid and name:
+                results.append({"vid": vid, "pid": pid, "name": str(name), "familyHint": local_hint})
+            for value in node.values():
+                walk(value, local_hint)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item, hint)
+
+    walk(data)
+    sha = hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    log(f"[cardList] 解析到 {len(results)} 条卡片")
+    return results, sha
+
+
 def guess_family(context):
     lowered = context.lower()
     for family, hints in FAMILY_HINTS:
@@ -190,8 +415,11 @@ def guess_kind(url, context):
 
 
 def classify(model, pid_dec):
-    """按 PID 段（SPEC 4.5 名单规则）+ 型号关键字判定 kind/family/连接方式。"""
+    """按型号关键字 + PID 段（SPEC 4.5 名单规则）判定 kind/family/连接方式。"""
     name = model.upper()
+    # 底座（MagDock / V9 TURBO 底座）：只识别展示，无电量，必须先于鼠标 PID 段判定
+    if "DOCK" in name:
+        return "dock", "PEDESTAL", "有线"
     # 鼠标：无线 0x10xx / 有线 0x40xx（与出厂规则一致）；0x41xx 见于 K7 Ultra
     if 0x1000 <= pid_dec <= 0x10FF or 0x4000 <= pid_dec <= 0x41FF:
         return "mouse", "MOUSE", ("有线" if pid_dec >= 0x4000 else "2.4G")
@@ -252,7 +480,31 @@ def connection_of_model(model):
     return "有线" if "WIRED" in model.upper() else "2.4G"
 
 
-def extract_devices(files):
+NDK_KEYWORDS = ("A5 V3", "K7 V2", "A7 V3", "K5", "R7", "V7", "G3 V3")
+
+
+def mouse_family_of(model):
+    """鼠标两大家族：默认 RY（A7 系 feature 0x11），NDK 新家族走 reportId 0x4D。"""
+    name = (model or "").upper()
+    if any(word in name for word in NDK_KEYWORDS):
+        return "MOUSE_NDK"
+    return "MOUSE_RY"
+
+
+def keyboard_family_of(model, hint=""):
+    """键盘三大家族：CZ/glw（默认）、CZ/qhw（G87 V3/G98 V3/K87 V3）、BY（老款）。"""
+    name = (model or "").upper()
+    combined = f"{name} {hint}".upper()
+    if "QHW" in combined or any(word in name for word in ("G87 V3", "G98 V3", "K87 V3")):
+        return "CZ_QHW"
+    if "GLW" in combined or "CZ" in combined:
+        return "CZ_GLW"
+    if any(word in name for word in ("G87", "K99", "G98", "X75", "Z75", "UT98", "KX75")):
+        return "BY_KEYBOARD"
+    return "CZ_GLW"
+
+
+def extract_devices(files, diff_entries=None, card_entries=None):
     """从 JS 文本里提取设备名单（只提取，不推断字节协议）。"""
     found = {}
     for url, meta in files.items():
@@ -269,6 +521,10 @@ def extract_devices(files):
             if key in found:
                 continue
             kind, family, connection = classify(model, pid_dec)
+            if family == "MOUSE":
+                family = mouse_family_of(model)
+            elif family == "KEYBOARD":
+                family = keyboard_family_of(model)
             found[key] = {
                 "vid": f"0x{vid_hex.upper()}",
                 "pid": f"0x{pid_hex.upper()}",
@@ -307,7 +563,78 @@ def extract_devices(files):
                     "connection": "2.4G",
                     "sourceFile": url.rsplit("/", 1)[-1],
                 }
+                # 旧族名映射到新族名（鼠标 RY/NDK、键盘 CZ/BY）
+                if found[key]["family"] == "MOUSE":
+                    found[key]["family"] = mouse_family_of(model)
+                elif found[key]["family"] == "KEYBOARD":
+                    found[key]["family"] = keyboard_family_of(model)
+
+    # 来源二：主包两张鼠标 diffConfig（XOR 混淆表解码）
+    for entry in diff_entries or []:
+        name = entry.get("name")
+        if not name:
+            continue
+        for pid_dec in entry.get("pids", []):
+            key = (entry["vid"], f"{pid_dec:04x}")
+            if key in found:
+                continue
+            kind, family, connection = classify(name, pid_dec)
+            if family == "MOUSE":
+                family = mouse_family_of(name)
+            elif family == "KEYBOARD":
+                family = keyboard_family_of(name)
+            found[key] = {
+                "vid": f"0x{entry['vid'].upper()}",
+                "pid": f"0x{key[1].upper()}",
+                "model": name[:48],
+                "officialName": name[:48],
+                "kind": kind,
+                "family": family,
+                "connection": connection,
+                "sourceFile": entry.get("source", "diffConfig"),
+            }
+
+    # 来源三：远程 custom/cardList.json（家族标记的权威来源）
+    for entry in card_entries or []:
+        vid_hex = normalize_hex(entry.get("vid"))
+        pid_hex = normalize_hex(entry.get("pid"))
+        if not vid_hex or not pid_hex or vid_hex not in MCHOSE_VIDS:
+            continue
+        key = (vid_hex, pid_hex)
+        if key in found:
+            continue
+        name = str(entry.get("name") or "").strip() or f"MCHOSE {vid_hex.upper()}:{pid_hex.upper()}"
+        pid_dec = int(pid_hex, 16)
+        hint = entry.get("familyHint") or ""
+        kind, family, connection = classify(name, pid_dec)
+        if kind == "keyboard":
+            family = keyboard_family_of(name, hint)
+        elif kind == "mouse":
+            family = mouse_family_of(name)
+        found[key] = {
+            "vid": f"0x{vid_hex.upper()}",
+            "pid": f"0x{pid_hex.upper()}",
+            "model": name[:48],
+            "officialName": name[:48],
+            "kind": kind,
+            "family": family,
+            "connection": connection,
+            "sourceFile": "cardList",
+        }
+
     return found
+
+
+def normalize_hex(value):
+    """把 0x3837 / 3837 / 14391 统一成 4 位小写十六进制。"""
+    if isinstance(value, int):
+        return f"{value:04x}"
+    text = str(value or "").strip().lower().replace("0x", "")
+    if re.fullmatch(r"[0-9a-f]{4}", text):
+        return text
+    if text.isdigit():
+        return f"{int(text):04x}"
+    return None
 
 
 def previous_manifest():
@@ -368,32 +695,61 @@ def save_catalog(catalog):
 def main():
     catalog = load_catalog()
     files = crawl()
+    # 补充抓取：CZ 包（键盘 glw/qhw）、gmouse 子应用、远程 cardList
+    crawl_cz(files)
+    crawl_extra(files, GMOUSE_INDEX, "gmouse")
+    discover_extra(files)
+    diff_entries = decode_diff_configs(files)
+    card_entries, card_sha = fetch_card_list(files)
 
     protocol_files = {
         url: meta for url, meta in files.items() if any(word in meta["text"].lower() for word in PROTOCOL_KEYWORDS)
     }
-    log(f"[哈希] 含协议关键词的 JS：{len(protocol_files)} 个")
+    # 哈希/变化判定范围：主包协议 JS + CZ 包 + gmouse 子应用（+ cardList 指纹）
+    hash_scope = {
+        url: meta
+        for url, meta in files.items()
+        if url in protocol_files or meta.get("tag") in ("cz", "gmouse", "cardlist")
+    }
+    log(
+        f"[哈希] 纳入范围 {len(hash_scope)} 个文件（主包协议 {len(protocol_files)} 个，"
+        f"CZ/gmouse 附加 {len(hash_scope) - len([u for u in hash_scope if u in protocol_files])} 个）"
+    )
 
     previous_day, previous_files = previous_manifest()
     changed_files = sorted(
         url
-        for url, meta in protocol_files.items()
+        for url, meta in hash_scope.items()
         if previous_files.get(url) != meta["sha256"]
     )
-    removed_files = sorted(set(previous_files) - set(protocol_files))
+    removed_files = sorted(set(previous_files) - set(hash_scope))
     if previous_day:
         log(f"[哈希] 对比上一快照 {previous_day}：变化 {len(changed_files)} 个，消失 {len(removed_files)} 个")
     else:
         log("[哈希] 无历史快照，本次全部视为基线")
 
-    found = extract_devices(files)
-    existing = {(item["vid"].lower().replace("0x", ""), item["pid"].lower().replace("0x", "")) for item in catalog["devices"]}
-    new_devices = [item for key, item in found.items() if key not in existing]
+    found = extract_devices(files, diff_entries, card_entries)
+    existing = {
+        (item["vid"].lower().replace("0x", ""), item["pid"].lower().replace("0x", ""), item.get("model", ""))
+        for item in catalog["devices"]
+    }
+    existing_pairs = {
+        (item["vid"].lower().replace("0x", ""), item["pid"].lower().replace("0x", "")) for item in catalog["devices"]
+    }
+    new_devices = []
+    for key, item in found.items():
+        pair = key
+        same_pair = pair in existing_pairs
+        # 同 VID/PID 允许多型号（productName 区分）；已有同名条目才算存在
+        if (key[0], key[1], item["model"]) in existing or (same_pair and item["model"] in (d.get("model") for d in catalog["devices"])):
+            continue
+        new_devices.append(item)
     log(f"[名单] 提取到 {len(found)} 条迈从条目，新增 {len(new_devices)} 条")
 
-    # 官方协议 JS 整体指纹：用于 officialJsChanged = 当前指纹 != 已确认指纹
+    # 官方协议 JS 整体指纹（含 CZ 包 / gmouse / cardList）：用于 officialJsChanged = 当前指纹 != 已确认指纹
     fingerprint = hashlib.sha256(
-        "".join(sorted(f"{url}:{meta['sha256']}" for url, meta in protocol_files.items())).encode()
+        "".join(sorted(f"{url}:{meta['sha256']}" for url, meta in hash_scope.items())).encode()
+        + (card_sha or "").encode()
     ).hexdigest()
 
     now = datetime.now(CST)
@@ -427,7 +783,7 @@ def main():
         catalog["generatedAt"] = now.isoformat(timespec="seconds")
         save_catalog(catalog)
     if changed_files or removed_files:
-        write_snapshot(protocol_files, changed_files)
+        write_snapshot(hash_scope, changed_files)
 
     changed = wrote_catalog
     short_fingerprint = fingerprint[:12]

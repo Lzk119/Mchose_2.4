@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "definitionVersion": 4,
+  "family": "MOUSE_RY",
+  "kind": "mouse",
+  "notes": "鼠标 RY 老家族（SPEC 4.5、findings §10，2026-12-19 真机）：官方查电量是 sendFeatureReport(0x11,[0xF9,0xFF×19]) + 读回，但本机 Windows 上 HidD_GetFeature 只会原样回显刚写入的缓冲（响应 pid=0、电量=0，任何时刻都一样），拿不到真实数据，因此定义里不写 batteryQuery，只常驻监听推送：E2 状态帧（reportId 0x13，剥掉 reportId 后整段取反）首字节 0xE2、字节1-2 连接状态（0x0102=断连、0x0101/0x0001=已连接）、字节3 chargeStatus、字节4 电量；断连帧电量字节为 0，命中时保留上次电量（永不显示 0%）。",
+  "interface": {
+    "preferredUsagePages": ["0xFF01", "0xFF0B"],
+    "fallback": "open-first",
+    "skipUsagePages": ["0x0001", "0x000C", "0x000B"]
+  },
+  "channel": "feature-report",
+  "reportId": "0x11",
+  "payloadLength": 20,
+  "transform": "invert",
+  "commands": {},
+  "reports": [
+    {
+      "name": "device-info",
+      "match": { "reportId": "0x11", "payload0": 6 },
+      "keepBatteryOnAsleep": true,
+      "fields": {
+        "vid": { "offset": 1, "type": "u16le" },
+        "pid": { "offset": 3, "type": "u16le" },
+        "fwVersion": { "offset": 5, "type": "u32le" },
+        "connectMode": { "offset": 9, "type": "u8", "mask": 7 },
+        "connectStatus": { "offset": 9, "type": "u8", "shift": 3, "mask": 1 },
+        "batteryPercent": { "offset": 10, "type": "u8" },
+        "chargeStatus": { "offset": 11, "type": "u8" }
+      },
+      "status": {
+        "mode": "flags",
+        "asleepWhen": [
+          { "field": "connectStatus", "equals": 0 },
+          { "field": "pid", "equals": 0 },
+          { "field": "batteryPercent", "equals": 0 },
+          { "field": "batteryPercent", "above": 100 }
+        ],
+        "fullWhen": [{ "field": "chargeStatus", "equals": 2 }],
+        "chargingWhen": [{ "field": "chargeStatus", "equals": 1 }],
+        "batteryInvalidWhen": [
+          { "field": "connectStatus", "equals": 0 },
+          { "field": "pid", "equals": 0 },
+          { "field": "batteryPercent", "equals": 0 },
+          { "field": "batteryPercent", "above": 100 }
+        ]
+      }
+    },
+    {
+      "name": "push-wake-e2",
+      "match": { "reportId": "0x13", "payload0": "0xE2" },
+      "keepBatteryOnAsleep": true,
+      "fields": {
+        "connectStatus": { "offset": 1, "type": "u16be" },
+        "chargeStatus": { "offset": 3, "type": "u8" },
+        "batteryPercent": { "offset": 4, "type": "u8" }
+      },
+      "status": {
+        "mode": "flags",
+        "asleepWhen": [{ "field": "connectStatus", "equals": 258 }],
+        "fullWhen": [{ "field": "chargeStatus", "equals": 2 }],
+        "chargingWhen": [{ "field": "chargeStatus", "equals": 1 }],
+        "batteryInvalidWhen": [
+          { "field": "batteryPercent", "equals": 0 },
+          { "field": "batteryPercent", "above": 100 }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "definitionVersion": 1,
+  "family": "MC_G9V2",
+  "kind": "headset",
+  "notes": "MC 帧（SPEC 4.4、findings §11）：AA 01 flags length type subCmd body；本型号 G9 V2 的 reportId 为 0x02（V9 PRO 2 / R9 为 0x55，见 mc.json）。校验默认关闭（flags=0、校验字节=0），无响应时按 retryVariants 改发带 XOR 校验帧。body[0]==0 表示休眠；body[1] 的 bit7=充电标志、低 7 位=电量。",
+  "interface": {
+    "preferredUsagePages": [],
+    "fallback": "probe-all",
+    "skipUsagePages": ["0x0001", "0x000C", "0x000B"]
+  },
+  "channel": "output-report",
+  "reportId": "0x02",
+  "payloadLength": 63,
+  "transform": "none",
+  "commands": {
+    "batteryQuery": {
+      "template": ["0xAA", 1, "$checksumFlag", "$length", 0, 1, 11, "$checksum"],
+      "checksum": { "algorithm": "none" },
+      "timeoutMs": 1000,
+      "resyncAfterChargeMs": 32000,
+      "retryVariants": [
+        {
+          "name": "xor-checksum",
+          "checksum": {
+            "algorithm": "xor",
+            "ranges": [[2, 6]],
+            "position": 7,
+            "flagByteIndex": 2,
+            "flagValue": 1
+          }
+        }
+      ]
+    }
+  },
+  "reports": [
+    {
+      "name": "battery-response",
+      "match": {
+        "reportId": "0x02",
+        "payload0": "0xAA",
+        "payload1": 1,
+        "payload4": 0,
+        "payload5": 1,
+        "payload6": 11
+      },
+      "fields": {
+        "bodyFlag": { "offset": 7, "type": "u8" },
+        "batteryPercent": { "offset": 8, "type": "u8", "mask": 127 },
+        "chargingFlag": { "offset": 8, "type": "u8", "shift": 7 }
+      },
+      "status": {
+        "mode": "flags",
+        "asleepWhen": [{ "field": "bodyFlag", "equals": 0 }],
+        "fullWhen": [
+          { "field": "chargingFlag", "equals": 1 },
+          { "field": "batteryPercent", "equals": 100 }
+        ],
+        "chargingWhen": [{ "field": "chargingFlag", "equals": 1 }],
+        "batteryInvalidWhen": [{ "field": "bodyFlag", "equals": 0 }]
+      }
+    },
+    {
+      "name": "battery-notify",
+      "match": {
+        "reportId": "0x02",
+        "payload0": "0xAA",
+        "payload1": 1,
+        "payload4": 0,
+        "payload5": 4,
+        "payload6": 34
+      },
+      "fields": {
+        "bodyFlag": { "offset": 7, "type": "u8" },
+        "batteryPercent": { "offset": 8, "type": "u8", "mask": 127 },
+        "chargingFlag": { "offset": 8, "type": "u8", "shift": 7 }
+      },
+      "status": {
+        "mode": "flags",
+        "asleepWhen": [{ "field": "bodyFlag", "equals": 0 }],
+        "fullWhen": [
+          { "field": "chargingFlag", "equals": 1 },
+          { "field": "batteryPercent", "equals": 100 }
+        ],
+        "chargingWhen": [{ "field": "chargingFlag", "equals": 1 }],
+        "batteryInvalidWhen": [{ "field": "bodyFlag", "equals": 0 }]
+      }
+    }
+  ],
+  "pickupRules": {
+    "pickedUpOn": ["Discharging"],
+    "putDownConfirmedOn": ["Asleep", "Disconnected"],
+    "putDownSuspectedOn": ["Charging", "Full"]
+  }
+}

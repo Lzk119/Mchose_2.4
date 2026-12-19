@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "definitionVersion": 4,
+  "family": "CZ_GLW",
+  "kind": "keyboard",
+  "notes": "键盘 CZ/glw 家族（SPEC 4.5、findings §12.4）：K99 V3/G75 V2/G87 V2/K87S 无线 PID 0x3033 靠 productName 区分，另有 Ace/Jet/Mix/Zero 等纯有线。控制集合 usagePage 0x0001 / usage 0x00（MI_01，K99 V3 真机确认：此集合可读，查询回包也在这条路径上）。发送帧 65 字节：前导 reportId 0x00 + 64 字节帧 [flag 0x55=请求/0xAA=响应][command][0][校验和=sum(字节4..末)&0xFF][size≤56][offset 小端][0][数据]，查电量发 55 05 00 38 38 00 00 00 + 56×00；响应为 64 字节（无前导 0）：字节0=AA、字节1=05（另有字节10=AA、字节11=BB 标识段），电量=字节40 & 0x7F、充电=字节40 & 0x80（按 65 字节视图即用户给的字节41）。超时 1200ms、最多 2 次尝试；同时监听 AA 05 / AA 06 推送。电量 0 按无效处理（永不显示 0%）。",
+  "interface": {
+    "preferredUsagePages": ["0x0001", "0xFF31"],
+    "fallback": "probe-all",
+    "skipUsagePages": ["0x000C", "0x000B"]
+  },
+  "channel": "output-report",
+  "reportId": 0,
+  "reportIdPrefix": true,
+  "payloadLength": 64,
+  "transform": "none",
+  "commands": {
+    "batteryQuery": {
+      "template": ["0x55", 5, 0, "$checksum", 56, 0, 0, 0],
+      "checksum": {
+        "algorithm": "sum8",
+        "ranges": [[4, 63]],
+        "position": 3
+      },
+      "timeoutMs": 1200,
+      "responseAttempts": 2,
+      "resyncAfterChargeMs": 32000
+    }
+  },
+  "reports": [
+    {
+      "name": "battery-response-aa05",
+      "match": { "payload0": "0xAA", "payload1": 5 },
+      "fields": {
+        "batteryPercent": { "offset": 40, "type": "u8", "mask": 127 },
+        "chargingFlag": { "offset": 40, "type": "u8", "shift": 7, "mask": 1 }
+      },
+      "status": {
+        "mode": "flags",
+        "chargingWhen": [{ "field": "chargingFlag", "equals": 1 }],
+        "batteryInvalidWhen": [{ "field": "batteryPercent", "equals": 0 }]
+      }
+    },
+    {
+      "name": "battery-push-aa06",
+      "match": { "payload0": "0xAA", "payload1": 6 },
+      "fields": {
+        "batteryPercent": { "offset": 40, "type": "u8", "mask": 127 },
+        "chargingFlag": { "offset": 40, "type": "u8", "shift": 7, "mask": 1 }
+      },
+      "status": {
+        "mode": "flags",
+        "chargingWhen": [{ "field": "chargingFlag", "equals": 1 }],
+        "batteryInvalidWhen": [{ "field": "batteryPercent", "equals": 0 }]
+      }
+    },
+    {
+      "name": "battery-event-fafb07",
+      "match": { "payload0": "0xFA", "payload1": "0xFB", "payload2": 7 },
+      "fields": {
+        "batteryPercent": { "offset": 3, "type": "u8" },
+        "chargingFlag": { "offset": 4, "type": "u8", "mask": 1 }
+      },
+      "status": {
+        "mode": "flags",
+        "chargingWhen": [{ "field": "chargingFlag", "equals": 1 }],
+        "batteryInvalidWhen": [{ "field": "batteryPercent", "equals": 0 }]
+      }
+    }
+  ]
+}

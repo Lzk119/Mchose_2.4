@@ -38,6 +38,9 @@ jobs:
         id: fetch
         run: python scripts/fetch_official.py
 
+      - name: 校验抓取结果（坏数据不提交、不发布）
+        run: python scripts/validate_data.py
+
       - name: 有变化才提交（名单/快照）
         if: steps.fetch.outputs.changed == 'true'
         run: |

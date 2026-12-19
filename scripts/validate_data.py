@@ -20,7 +20,24 @@ HEX_REPORT_ID = re.compile(r"^0x[0-9A-Fa-f]{1,4}$")
 KINDS = {"headset", "mouse", "keyboard", "speaker", "dock"}
 CONNECTIONS = {"2.4G", "有线", "USB"}
 CHANNELS = {"output-report", "feature-report"}
-FAMILIES = {"BLK", "MC", "V9_TURBO", "MOUSE", "KEYBOARD", "OY", "UNKNOWN"}
+# 协议族白名单：音频 5 套（BLK/MC/V9_TURBO + MC 分型号）、鼠标 2 套、键盘 3 套、底座/音箱只识别
+FAMILIES = {
+    "BLK",
+    "MC",
+    "MC_G9V2",
+    "MC_K20GT",
+    "V9_TURBO",
+    "MOUSE",
+    "MOUSE_RY",
+    "MOUSE_NDK",
+    "KEYBOARD",
+    "CZ_GLW",
+    "CZ_QHW",
+    "BY_KEYBOARD",
+    "PEDESTAL",
+    "OY",
+    "UNKNOWN",
+}
 
 errors = []
 
@@ -51,9 +68,23 @@ def validate_catalog():
     seen = set()
     for index, device in enumerate(devices):
         where = f"devices[{index}]"
-        for key in ("vid", "pid", "model", "kind", "family", "connection"):
+        # family 为空 = 身份已知、协议未知（同一 VID/PID 多个型号时靠 productName 区分）
+        unknown_profile = device.get("family") == "" and device.get("protocolProfile", "absent") is None
+        required = ["vid", "pid", "model", "kind", "connection"] + ([] if unknown_profile else ["family"])
+        for key in required:
             if not device.get(key):
                 fail(f"{where}.{key} 缺失")
+        if device.get("family") == "" and device.get("protocolProfile", "absent") != None:  # noqa: E711
+            fail(f"{where}.family 为空时 protocolProfile 必须显式为 null")
+        for key in ("vid", "pid", "model", "kind", "family", "connection"):
+            if key in device and not isinstance(device[key], str):
+                fail(f"{where}.{key} 必须是字符串")
+        if "protocolProfile" in device and device["protocolProfile"] is not None and not isinstance(device["protocolProfile"], str):
+            fail(f"{where}.protocolProfile 必须是字符串或 null")
+        if "capabilities" in device:
+            caps = device["capabilities"]
+            if not isinstance(caps, list) or not all(isinstance(item, str) for item in caps):
+                fail(f"{where}.capabilities 必须是字符串数组（如 [\"P1\",\"P8\"]）")
         if "officialName" in device and not isinstance(device["officialName"], str):
             fail(f"{where}.officialName 必须是字符串（官方原名，参考用）")
         if not HEX16.match(str(device.get("vid", ""))):
@@ -64,11 +95,16 @@ def validate_catalog():
             fail(f"{where}.kind 非法：{device.get('kind')}")
         if device.get("connection") not in CONNECTIONS:
             fail(f"{where}.connection 非法：{device.get('connection')}")
-        if device.get("family") not in FAMILIES:
+        if device.get("family") and device.get("family") not in FAMILIES:
             fail(f"{where}.family 未知：{device.get('family')}")
-        key = (str(device.get("vid", "")).lower(), str(device.get("pid", "")).lower())
+        # 同 VID/PID 允许多型号（靠 productName 区分），但型号名不能重复
+        key = (
+            str(device.get("vid", "")).lower(),
+            str(device.get("pid", "")).lower(),
+            str(device.get("model", "")),
+        )
         if key in seen:
-            fail(f"{where} 与其他条目 VID/PID 重复：{key}")
+            fail(f"{where} 与其他条目重复（VID/PID + 型号）：{key}")
         seen.add(key)
 
     for index, rule in enumerate(catalog.get("rules", [])):
@@ -115,14 +151,37 @@ def validate_definitions():
         channel = definition.get("channel")
         if channel not in CHANNELS:
             fail(f"{where}.channel 非法：{channel}")
-        if not HEX_REPORT_ID.match(str(definition.get("reportId", ""))):
-            fail(f"{where}.reportId 必须是 0xXX 或 0xXXXX（两位/四位）")
+        report_id = definition.get("reportId")
+        if isinstance(report_id, int):
+            if not 0 <= report_id <= 255:
+                fail(f"{where}.reportId 越界：{report_id}")
+        elif not HEX_REPORT_ID.match(str(report_id)):
+            fail(f"{where}.reportId 必须是 0~255 的整数或 0xXX / 0xXXXX")
+        if "reportIdPrefix" in definition and not isinstance(definition["reportIdPrefix"], bool):
+            fail(f"{where}.reportIdPrefix 必须是布尔")
+        interface = definition.get("interface") or {}
+        for page in interface.get("preferredUsagePages", []) + interface.get("skipUsagePages", []):
+            if not HEX16.match(str(page)):
+                fail(f"{where}.interface 含非法 usagePage：{page}")
+        query = (definition.get("commands") or {}).get("batteryQuery")
+        if query is not None:
+            if not isinstance(query, dict):
+                fail(f"{where}.commands.batteryQuery 必须是对象")
+            else:
+                caps = query.get("requiresCapabilities", [])
+                if not isinstance(caps, list) or not all(isinstance(item, str) for item in caps):
+                    fail(f"{where}.commands.batteryQuery.requiresCapabilities 必须是字符串数组")
+                attempts = query.get("responseAttempts")
+                if attempts is not None and (not isinstance(attempts, int) or not 1 <= attempts <= 10):
+                    fail(f"{where}.commands.batteryQuery.responseAttempts 必须是 1~10 的整数")
         length = definition.get("payloadLength")
         if not isinstance(length, int) or not (1 <= length <= 1024):
             fail(f"{where}.payloadLength 越界：{length}")
         reports = definition.get("reports")
-        if not isinstance(reports, list) or not reports:
-            fail(f"{where}.reports 必须是非空数组")
+        if reports is None:
+            reports = []
+        if not isinstance(reports, list):
+            fail(f"{where}.reports 必须是数组（只识别类定义可为空）")
             reports = []
         for index, report in enumerate(reports):
             if not report.get("name"):
@@ -137,14 +196,36 @@ def validate_definitions():
                 if mode not in ("statusMap", "flags"):
                     fail(f"{where}.reports[{index}].status.mode 非法：{mode}")
     manifest_path = os.path.join(DEFINITIONS_DIR, "manifest.json")
+    families = set()
+    max_version = 0
+    for name in names:
+        with open(os.path.join(DEFINITIONS_DIR, name), encoding="utf-8") as handle:
+            definition = json.load(handle)
+        if definition.get("family"):
+            families.add(definition["family"])
+        max_version = max(max_version, int(definition.get("definitionVersion") or 0))
     if os.path.isfile(manifest_path):
         with open(manifest_path, encoding="utf-8") as handle:
             manifest = json.load(handle)
         if not isinstance(manifest.get("definitionsVersion"), int) or manifest["definitionsVersion"] < 1:
             fail("definitions/manifest.json.definitionsVersion 必须是 >=1 的整数")
+        elif manifest["definitionsVersion"] < max_version:
+            fail(
+                f"manifest.definitionsVersion({manifest['definitionsVersion']}) 小于定义里的最大 definitionVersion({max_version})，请递增 manifest"
+            )
     else:
         fail("definitions/manifest.json 缺失（Worker /v1/meta 需要）")
-    print(f"[校验] definitions：{len(names)} 份定义 + manifest")
+
+    # 名单引用的协议族必须有对应定义，避免程序拉到大喊「协议未知」
+    if os.path.isfile(CATALOG_PATH):
+        with open(CATALOG_PATH, encoding="utf-8") as handle:
+            catalog = json.load(handle)
+        used = {device.get("family") for device in catalog.get("devices", []) if device.get("family")}
+        used |= {rule.get("family") for rule in catalog.get("rules", []) if rule.get("family")}
+        for family in sorted(used):
+            if family not in ("UNKNOWN",) and family not in families:
+                fail(f"名单引用的协议族 {family} 没有对应定义文件")
+    print(f"[校验] definitions：{len(names)} 份定义 / {len(families)} 个协议族 + manifest")
 
 
 def main():

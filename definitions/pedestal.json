@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "definitionVersion": 1,
+  "family": "PEDESTAL",
+  "kind": "dock",
+  "notes": "底座 / MagDock 帧族（SPEC 4.2、4.5，findings §10 补充确认）：无电量，只识别展示、不打开 HID、不参与状态机；usagePage 0xFF00。官方帧为 [0xAA, commandId, messageType, sequence, totalFrames, paramLen, params...]（reportId 0、64 字节），本程序暂不解析。",
+  "interface": {
+    "preferredUsagePages": ["0xFF00"],
+    "fallback": "open-first",
+    "skipUsagePages": []
+  },
+  "channel": "output-report",
+  "reportId": 0,
+  "payloadLength": 64,
+  "transform": "none",
+  "commands": {},
+  "reports": []
+}
