@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "definitionVersion": 3,
+  "definitionVersion": 4,
   "family": "V9_TURBO",
   "kind": "headset",
   "notes": "V9_TURBO 耳机帧（SPEC 4.2，2026-12-19 真机确认）：reportId 0x55、payload 63 字节、无校验；状态码 2/3/4/26；状态码 26 时电量字节无意义。 (M6 热更新验证：仅版本号与备注变化)",
@@ -17,7 +17,7 @@
   },
   "channel": "output-report",
   "reportId": "0x55",
-  "payloadLength": 0,
+  "payloadLength": 63,
   "transform": "none",
   "commands": {
     "batteryQuery": {
