@@ -1,0 +1,13 @@
+# Cloudflare Worker 网关（SPEC 9.5）
+# 部署：cd worker && npx wrangler deploy
+# Secret：GITHUB_TOKEN（细粒度 PAT，仅 Lzk119/Mchose_2.4，Contents: Read + Actions: Read and write）
+name = "mchose-gateway"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+# 自有域名（需该域名的 DNS 区域在同一 Cloudflare 账号下）
+routes = [
+  { pattern = "mhub.78088692.xyz", custom_domain = true }
+]
+
+workers_dev = true

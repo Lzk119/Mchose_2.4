@@ -1,0 +1,5 @@
+{
+  "definitionsVersion": 1,
+  "updatedAt": "2026-12-19T19:40:00+08:00",
+  "notes": "协议定义内容版本（与各定义的 definitionVersion 取大值下发）。人工修改任一定义后请递增本字段。"
+}
