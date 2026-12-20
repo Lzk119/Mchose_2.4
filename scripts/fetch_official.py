@@ -40,10 +40,18 @@ XOR_KEY = b"mchose_secret_2024"
 
 MCHOSE_VIDS = {"3837", "291d", "0e6a"}
 MAX_FILES = 200
-TOTAL_TIMEOUT = 240  # 秒，整体抓取上限
+TOTAL_TIMEOUT = 600  # 秒，整体抓取上限（放宽，给重试留余量）
 CONCURRENCY = 8
-REQUEST_TIMEOUT = 20
-UA = "MchoseMonitor-Crawler/1.0 (+https://github.com/Lzk119/Mchose_2.4)"
+REQUEST_TIMEOUT = 45  # 秒，普通 JS/JSON 单次请求超时（放宽：runner 连国内 CDN 易慢）
+ENTRY_TIMEOUT = 90  # 秒，入口 HTML/manifest 单次请求超时（失败会中断整个抓取，给更长时间）
+RETRIES = 3  # 网络错误/超时/5xx 的最多重试次数（共 RETRIES+1 次尝试）
+BACKOFF = (2, 5, 10)  # 每次重试前的退避秒数
+RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504}  # 这些 HTTP 状态码才重试（404 等确定性错误不重试）
+# 用浏览器 UA：部分 CDN/WAF 会拒绝非浏览器 UA 或直接掐连接（导致 timeout）
+UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
 CST = timezone(timedelta(hours=8))
 
 # 认定「含协议逻辑」的关键词（用于哈希对比，不用于解析字节规则）
@@ -94,11 +102,43 @@ def log(message):
     print(message, flush=True)
 
 
-def fetch(url, timeout=REQUEST_TIMEOUT):
-    """返回 (bytes, final_url)；失败抛异常。"""
-    request = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return response.read(), response.geturl()
+def fetch(url, timeout=REQUEST_TIMEOUT, retries=RETRIES):
+    """返回 (bytes, final_url)；失败抛异常。
+
+    网络错误/超时/5xx 按 BACKOFF 退避重试 RETRIES 次，每次尝试都打印 HTTP 状态码，
+    便于从 Actions 日志直接看出是「连不上」「超时」还是「被拦（4xx）」。
+    """
+    headers = {
+        "User-Agent": UA,
+        "Accept": "text/html,application/xhtml+xml,application/javascript,application/json;q=0.9,*/*;q=0.8",
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+        "Cache-Control": "no-cache",
+    }
+    last_error = None
+    for attempt in range(retries + 1):
+        try:
+            request = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                body = response.read()
+                log(
+                    f"[HTTP] {response.status} {url}（{len(body)} 字节，尝试 {attempt + 1}/{retries + 1}，"
+                    f"超时上限 {timeout}s）"
+                )
+                return body, response.geturl()
+        except urllib.error.HTTPError as error:
+            last_error = error
+            log(f"[HTTP] {error.code} {url}（尝试 {attempt + 1}/{retries + 1}）")
+            if error.code not in RETRY_STATUS:
+                # 404/403 等确定性错误立即抛出：上层 fetch_js 有 assets/ 兜底逻辑
+                raise
+        except Exception as error:  # noqa: BLE001 - 超时/DNS/连接重置等统一重试
+            last_error = error
+            log(f"[HTTP] 无响应 {url}（尝试 {attempt + 1}/{retries + 1}）：{type(error).__name__}: {error}")
+        if attempt < retries:
+            delay = BACKOFF[min(attempt, len(BACKOFF) - 1)]
+            log(f"[重试] {delay}s 后重试（第 {attempt + 1} 次）：{url}")
+            time.sleep(delay)
+    raise last_error
 
 
 def fetch_js(url):
@@ -119,8 +159,8 @@ def fetch_js(url):
         return fetch(retry_url)
 
 
-def fetch_json(url):
-    body, _ = fetch(url)
+def fetch_json(url, timeout=REQUEST_TIMEOUT):
+    body, _ = fetch(url, timeout=timeout)
     return json.loads(body.decode("utf-8", "ignore"))
 
 
@@ -146,7 +186,7 @@ def extract_refs(base_url, text):
 def crawl():
     """返回 {url: {sha256, text, size}}，只保留成功抓取的 JS。"""
     deadline = time.time() + TOTAL_TIMEOUT
-    html, index_final = fetch(INDEX_URL)
+    html, index_final = fetch(INDEX_URL, timeout=ENTRY_TIMEOUT)
     index_text = html.decode("utf-8", "ignore")
     queue = sorted(extract_refs(index_final, index_text))
     log(f"[抓取] index.html {len(html)} 字节，发现 {len(queue)} 个初始 JS 引用")
@@ -203,7 +243,7 @@ def crawl_extra(files, index_url, tag, limit=40, deadline_seconds=90):
     """抓子应用（gmouse 等）：index.html → 引用的 JS，逐个登记并参与哈希。"""
     deadline = time.time() + deadline_seconds
     try:
-        html, final_index = fetch(index_url)
+        html, final_index = fetch(index_url, timeout=ENTRY_TIMEOUT)
     except Exception as error:  # noqa: BLE001 - 子应用缺失不影响主流程
         log(f"[{tag}] 入口抓取失败（跳过）：{error}")
         return 0
@@ -254,7 +294,7 @@ def flatten_assets(node):
 def crawl_cz(files):
     """抓 CZ 包：asset-manifest（两种格式）→ 逐个下载并登记哈希（findings §10.1）。"""
     try:
-        manifest = fetch_json(CZ_ASSET_MANIFEST)
+        manifest = fetch_json(CZ_ASSET_MANIFEST, timeout=ENTRY_TIMEOUT)
     except Exception as error:  # noqa: BLE001
         log(f"[CZ] asset-manifest 抓取失败（跳过）：{error}")
         return 0
@@ -368,7 +408,7 @@ def fetch_card_list(files=None):
                 continue
     if data is None:
         try:
-            data = fetch_json(CARD_LIST_URL)
+            data = fetch_json(CARD_LIST_URL, timeout=ENTRY_TIMEOUT)
         except Exception as error:  # noqa: BLE001
             log(f"[cardList] 抓取失败（跳过）：{error}")
             return [], None
@@ -824,5 +864,6 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as error:  # noqa: BLE001 - workflow 需要失败以开 Issue 告警
-        log(f"[失败] 抓取官方 CDN 失败：{error}")
+        # 行首 [失败] 会被 workflow 的告警步骤抓取进 Issue 正文，格式别随便改
+        log(f"[失败] 步骤 fetch_official：抓取官方 CDN 失败（{type(error).__name__}: {error}）")
         sys.exit(1)
