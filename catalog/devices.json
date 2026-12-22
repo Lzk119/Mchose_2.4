@@ -3,7 +3,7 @@
   "catalogVersion": 10,
   "generatedAt": "2026-12-22T11:29:09+08:00",
   "source": "github-actions",
-  "officialJsChanged": true,
+  "officialJsChanged": false,
   "devices": [
     {
       "vid": "0x291D",
@@ -519,6 +519,6 @@
       "connection": "2.4G"
     }
   ],
-  "confirmedJsHash": "c699e18b93d0ddb21b1b33bc5f0c05e4ee55ebb4a88d5c4e998b070b4c05978d",
-  "officialJsFingerprint": "c699e18b93d0ddb21b1b33bc5f0c05e4ee55ebb4a88d5c4e998b070b4c05978d"
+  "confirmedJsHash": "a08862b72a68ccf6fdbc1c76c2da47a2c585448074393598374a1543d3c8072a",
+  "officialJsFingerprint": "a08862b72a68ccf6fdbc1c76c2da47a2c585448074393598374a1543d3c8072a"
 }
