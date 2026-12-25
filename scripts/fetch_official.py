@@ -802,6 +802,9 @@ def main():
     js_changed = confirmed_hash != fingerprint
     previous_flag = bool(catalog.get("officialJsChanged"))
     catalog["officialJsChanged"] = js_changed
+    # officialJsFingerprint 由脚本每次抓取刷新；confirmedJsHash 只在人工确认后改动，脚本绝不自动确认
+    previous_fingerprint = catalog.get("officialJsFingerprint")
+    catalog["officialJsFingerprint"] = fingerprint
 
     wrote_catalog = False
     if new_devices:
@@ -817,7 +820,8 @@ def main():
         catalog["catalogVersion"] = int(catalog.get("catalogVersion", 0)) + 1
         catalog["source"] = "github-actions"
         wrote_catalog = True
-    if baseline or js_changed != previous_flag:
+    # 指纹字段漂移也要落盘，否则连续两次未确认的变化后 officialJsFingerprint 会停在旧值
+    if baseline or js_changed != previous_flag or previous_fingerprint != fingerprint:
         wrote_catalog = True
     if wrote_catalog:
         # generatedAt 不参与变化判定，只在有实质变化时刷新
