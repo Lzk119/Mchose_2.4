@@ -1,0 +1,27 @@
+{
+  "generatedAt": "2026-12-26T10:32:05+08:00",
+  "source": "https://cdn.mchose.com.cn/customPage/prod/index.html",
+  "fileCount": 18,
+  "protocolFileCount": 13,
+  "notes": "只记录文件名与 SHA-256（不保存 JS 原文件）；变化判定与 officialJsChanged 指纹都用这里的哈希。",
+  "files": {
+    "https://cdn.mchose.com.cn/customPage/prod/assets/OnboardEqAudition-CC4oZj69.js": "9c77c90fe6b9feb05c0428565a472a7b6eab3c55690cbdd215c90f126cae2abb",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/audioTrayDevices-N0rF2n_n.js": "44cab48d906fdd51e3687f04d90edf954123e61fd3278676568e159b86280e5d",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/index-C19vgJSV.js": "1e8f26b384850cc6977b03d46c21bcf9891a2b954745183fc6f1128e526c97d3",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/index-CCyGmXyg.js": "2ea98f503af0010fa65a73d4ab795b504a373dd9aaa9490d7b04706bace8b9dd",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/index-DQJSi3kq.js": "c8e55a8508b00b717bb160693e82a24c708183064db1a3882adae457ad92d253",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/index-KlP6v0Hi.js": "e7c1d8aadedfc558255b8496f8e86e231499c34e9e3864f88c33a730fe727c5f",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/index-OUKW0dzq.js": "248773af8dc2d3da24e10a14958f588132bd62f2c19e12955c46ef419cb861f8",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/keyboard-CwpBkJOu.js": "7c1da07b99d52556fd516fe50a6413f6c3195877295fa59a0487cbb580d28831",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/legacyGlbKeyboardLayout-BftoeYTl.js": "f836797aeb7246bde1f0640aa7bbbddbdfafe02e79cf02cc3cefafea634273f1",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/main-BZglRC2c.js": "a0728e818216cee6f89257a797d4bb0056e26b05f6421321d518da9d7136a4b5",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/mousePreview-BH9S3kHc.js": "d28505cd927f07715996abf9b9737a29e484368bcbb0a4fb33a151815f7e7fe9",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/namespaces.generated-rT9qwdXf.js": "e8f0315234974d35a92cdfdbb584673a8287f4d6a31697ed8bf547cd6e281253",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/presets-GyylaGyL.js": "99c5f5dbb70d6ae096e3a4df4a1632956ba5db0431832576b0c8ee3a6575f86f",
+    "https://cdn.mchose.com.cn/customPage/prod/assets/useWebLyrics-TtDCjmaz.js": "5a14ba3bf45aba0737f944a5adfe82bd8388e61647e3abf25823dc701347f654",
+    "https://cdn.mchose.com.cn/customPage/prod/cizhou/CZ_SHARED_DATA/lodash.1e0153938fbb9c24d9c7.js": "b7540815648a207bef60e4b0b5b7caa342bf09a13da45f47cd91e9701ace1648",
+    "https://cdn.mchose.com.cn/customPage/prod/cizhou/CZ_SHARED_DATA/main.288331bb40bdcdda63d9.js": "44b9ed5f9c8ef0d1c153c9a931c42a9f0f6dd1c65985e23720f47463858cbbf9",
+    "https://cdn.mchose.com.cn/customPage/prod/cizhou/CZ_SHARED_DATA/runtime.50c2fc40f8ed0d54043f.js": "f0d10f41ec7ac75004cf89a12c4d8aaed15335616571765b88027272c6104bfb",
+    "https://cdn.mchose.com.cn/customPage/prod/cizhou/CZ_SHARED_DATA/vendor.2b9b48da452041992a75.js": "41f844344cf0683ab6e24a6ef7fbcdf0ce4140416de8963954a263ebf7cc727e"
+  }
+}

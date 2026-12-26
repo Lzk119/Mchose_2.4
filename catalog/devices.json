@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "catalogVersion": 11,
-  "generatedAt": "2026-12-24T10:52:26+08:00",
+  "generatedAt": "2026-12-26T10:32:05+08:00",
   "source": "github-actions",
-  "officialJsChanged": false,
+  "officialJsChanged": true,
   "devices": [
     {
       "vid": "0x291D",
@@ -520,5 +520,5 @@
     }
   ],
   "confirmedJsHash": "451768ec8cc39c1f6ba78c1980c6e64db0ff5f55e1ba900998f0f2cbeebe97c0",
-  "officialJsFingerprint": "451768ec8cc39c1f6ba78c1980c6e64db0ff5f55e1ba900998f0f2cbeebe97c0"
+  "officialJsFingerprint": "91d2ded87761a1e103ba2a7c817754ab54e9eaae5351d23b2f0924c4e51eadee"
 }
